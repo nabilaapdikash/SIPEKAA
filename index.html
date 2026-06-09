@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SPK myUnila — Sistem Pendukung Keputusan Pimpinan Universitas Lampung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── CSS VARIABLES ── */
+:root {
+  --background: #F0F4F9;
+  --foreground: #0F172A;
+  --myunila: #1a56db;
+  --myunila-50: #EEF5FC;
+  --myunila-100: #CCE5F5;
+  --myunila-200: #99CBEB;
+  --myunila-600: #094B86;
+  --myunila-700: #073864;
+  --success: #059669;
+  --success-bg: #D1FAE5;
+  --warning: #D97706;
+  --warning-bg: #FEF3C7;
+  --danger: #DC2626;
+  --danger-bg: #FEE2E2;
+  --info-bg: #DBEAFE;
+  --gray-50: #F8FAFC;
+  --gray-100: #F1F5F9;
+  --gray-200: #E2E8F0;
+  --gray-300: #CBD5E1;
+  --gray-400: #94A3B8;
+  --gray-500: #64748B;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-900: #0F172A;
+  --card-shadow: 0 1px 3px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.06);
+}
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  font-family: 'Poppins', sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+button { font-family: 'Poppins', sans-serif; cursor: pointer; }
+select { font-family: 'Poppins', sans-serif; }
+input { font-family: 'Poppins', sans-serif; }
+table { border-collapse: collapse; }
+
+/* ── KEYFRAMES ── */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
+@keyframes spin  { to{transform:rotate(360deg)} }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.5} }
+@keyframes slideIn { from{transform:translateX(110%)} to{transform:translateX(0)} }
+.anim-pulse { animation: pulse 2s infinite; }
+.anim-blink { animation: blink 2s infinite; }
+
+/* ── LAYOUT ── */
+#app { display: flex; min-height: 100vh; background: var(--background); }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  width: 252px; min-width: 252px;
+  background: #fff;
+  border-right: 1px solid var(--gray-200);
+  display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; bottom: 0;
+  z-index: 300; overflow-y: auto;
+}
+#sidebar::-webkit-scrollbar { width: 5px; }
+#sidebar::-webkit-scrollbar-track { background: transparent; }
+#sidebar::-webkit-scrollbar-thumb { background: #99CBEB; border-radius: 9px; }
+
+.sidebar-logo {
+  width: 100%; padding: 16px 0 14px;
+  border-bottom: 1px solid var(--gray-100);
+  display: flex; justify-content: center; align-items: center;
+}
+.sidebar-logo span { font-size: 26px; font-weight: 900; line-height: 1; letter-spacing: -0.5px; }
+.logo-spk { color: #073864; }
+.logo-myunila { color: #0B5EA8; }
+
+#sidebar nav { flex: 1; padding: 8px 0; }
+.nav-group {
+  padding: 14px 18px 5px;
+  font-size: 9px; font-weight: 700;
+  color: var(--gray-400); text-transform: uppercase; letter-spacing: 1.2px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 11px; border-radius: 8px;
+  margin: 1px 7px; font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 130ms; white-space: nowrap;
+  position: relative; border: none; width: calc(100% - 14px);
+  text-align: left; background: transparent; color: var(--gray-600);
+}
+.nav-item:hover { background: var(--myunila-50); color: var(--myunila); }
+.nav-item.active { background: var(--myunila-50); color: var(--myunila); font-weight: 600; }
+.nav-item.active::before {
+  content: ''; position: absolute; left: -7px; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 20px; background: var(--myunila); border-radius: 0 3px 3px 0;
+}
+.nav-badge {
+  margin-left: auto; font-size: 9px; font-weight: 700; color: #fff;
+  padding: 1px 6px; border-radius: 20px; background: #DC2626;
+  animation: blink 2s infinite;
+}
+.nav-icon { flex-shrink: 0; }
+
+.sidebar-footer {
+  margin-top: auto; padding: 10px 12px;
+  border-top: 1px solid var(--gray-100);
+}
+.sidebar-footer button {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 9px 12px; border-radius: 8px; font-size: 12px; font-weight: 500;
+  background: transparent; border: none; color: var(--gray-600);
+  transition: all 120ms;
+}
+.sidebar-footer button:hover { background: var(--myunila-50); color: var(--myunila); }
+
+/* ── MAIN CONTENT ── */
+#main { margin-left: 252px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ── TOPBAR ── */
+#topbar {
+  position: sticky; top: 0; background: #fff; z-index: 200;
+  height: 60px; border-bottom: 1px solid var(--gray-200);
+  box-shadow: 0 1px 4px rgba(0,0,0,.05);
+  display: flex; align-items: stretch;
+}
+.topbar-inner {
+  flex: 1; display: flex; align-items: center; padding: 0 22px; gap: 10px;
+}
+.topbar-title { font-size: 13px; font-weight: 700; color: var(--gray-900); white-space: nowrap; }
+.topbar-sep { width: 1px; height: 14px; background: var(--gray-200); flex-shrink: 0; }
+.topbar-bc { font-size: 10.5px; color: var(--gray-400); white-space: nowrap; }
+.topbar-bc b { color: var(--myunila); font-weight: 600; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.btn-bell {
+  display: flex; align-items: center; justify-content: center;
+  position: relative; flex-shrink: 0; background: transparent; border: none;
+  padding: 6px; border-radius: 8px; color: var(--gray-600);
+  transition: all 120ms;
+}
+.btn-bell:hover { color: var(--myunila); background: var(--myunila-50); }
+.bell-badge {
+  position: absolute; top: 2px; right: 2px;
+  min-width: 16px; height: 16px; background: #DC2626; color: #fff;
+  font-size: 8px; font-weight: 700; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 3px; border: 1.5px solid #fff;
+}
+
+.btn-profile {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 8px;
+  background: transparent; border: 1px solid var(--gray-200);
+  transition: all 120ms; cursor: pointer;
+}
+.btn-profile:hover { background: var(--gray-50); }
+.profile-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(135deg,#0B5EA8,#073864);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0;
+}
+.profile-name { font-size: 12px; font-weight: 700; color: var(--gray-900); }
+.profile-role { font-size: 9.5px; color: var(--gray-400); }
+
+/* Profile dropdown */
+.profile-dd {
+  position: absolute; right: 0; top: calc(100% + 8px);
+  width: 280px; background: #fff; border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.14); border: 1px solid var(--gray-200);
+  overflow: hidden; z-index: 500; display: none;
+}
+.profile-dd.open { display: block; }
+.dd-user-info { padding: 16px; }
+.dd-user-info .name { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+.dd-user-info .email { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+.dd-user-badge {
+  margin-top: 10px; background: var(--myunila-50); border-radius: 8px;
+  padding: 8px 12px; display: flex; flex-direction: column; gap: 3px;
+}
+.dd-badge-row { display: flex; align-items: center; gap: 7px; }
+.dd-badge-row .lbl { font-size: 12px; font-weight: 600; color: var(--myunila); }
+.dd-badge-row .sub { font-size: 11px; color: var(--gray-500); }
+.dd-divider { border: none; border-top: 1px solid var(--gray-100); }
+.dd-menu-item {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 11px 16px; font-size: 13px; color: var(--gray-700);
+  background: transparent; border: none; text-align: left;
+  transition: all 100ms;
+}
+.dd-menu-item:hover { background: var(--gray-50); }
+.dd-menu-item.danger { color: #DC2626; }
+.dd-menu-item.danger:hover { background: #FEF2F2; }
+.dd-profile-ref { position: relative; }
+
+/* ── PAGE CONTENT ── */
+#page-content { flex: 1; }
+.page-inner { padding: 18px 22px 60px; max-width: 1440px; }
+
+/* ── SECTION DIVIDER ── */
+.sec-div {
+  display: flex; align-items: center; gap: 14px;
+  margin: 36px 0 22px;
+}
+.sec-div-line-l { flex: 1; height: 1px; background: linear-gradient(90deg,var(--gray-200),transparent); }
+.sec-div-line-r { flex: 1; height: 1px; background: linear-gradient(90deg,transparent,var(--gray-200)); }
+.sec-div-label {
+  display: flex; align-items: center; gap: 7px; color: #fff;
+  padding: 6px 18px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  white-space: nowrap; letter-spacing: .2px;
+  background: linear-gradient(135deg,#1a56db 0%,#073864 100%);
+  box-shadow: 0 4px 14px rgba(11,94,168,.28);
+}
+.sec-div-label.alt {
+  background: var(--myunila);
+  box-shadow: 0 2px 8px rgba(11,94,168,.22);
+}
+
+/* ── PAGE HEADER TITLE ── */
+.ph-title {
+  font-size: 32px; font-weight: 700; color: #1e3a8a;
+  line-height: 1.2; position: relative; display: inline-block; padding-bottom: 16px;
+}
+.ph-title::after {
+  content: ''; position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%); width: 64px; height: 4px;
+  background: linear-gradient(90deg,#1e40af,#38bdf8); border-radius: 3px;
+}
+
+/* ── THEAD TITLE ── */
+.thead-title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 700; color: var(--gray-900);
+}
+.thead-title::before {
+  content: ''; display: inline-block; width: 4px; height: 16px;
+  background: var(--myunila); border-radius: 2px; flex-shrink: 0;
+}
+
+/* ── STAT CARDS ── */
+.stat-card {
+  border: none; border-radius: 18px; padding: 22px 20px 20px;
+  cursor: pointer; display: flex; flex-direction: column; min-height: 178px;
+  position: relative; overflow: hidden; transition: transform 170ms;
+}
+.stat-card:hover { transform: translateY(-4px); }
+.stat-card::before {
+  content: ''; position: absolute; top: -22px; right: -22px;
+  width: 100px; height: 100px; border-radius: 50%; background: rgba(255,255,255,.09);
+  pointer-events: none;
+}
+.stat-card::after {
+  content: ''; position: absolute; bottom: -30px; left: -20px;
+  width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,.05);
+  pointer-events: none;
+}
+.sc-trend {
+  font-size: 10px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+  color: #fff; white-space: nowrap; display: inline-flex; align-items: center;
+  background: rgba(255,255,255,.24);
+}
+.sc-icon {
+  width: 46px; height: 46px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 21px; flex-shrink: 0; background: rgba(255,255,255,.22);
+}
+.sc-value { font-size: 42px; font-weight: 900; color: #fff; line-height: 1; letter-spacing: -1px; margin-bottom: 5px; }
+.sc-label { font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.95); letter-spacing: .3px; text-transform: uppercase; margin-bottom: 5px; }
+.sc-sub { font-size: 10.5px; color: rgba(255,255,255,.7); line-height: 1.4; margin-top: auto; }
+
+.sc-green  { background: linear-gradient(145deg,#34d399 0%,#10b981 50%,#047857 100%); box-shadow: 0 6px 24px rgba(5,150,105,.22); }
+.sc-green:hover  { box-shadow: 0 14px 36px rgba(5,150,105,.34); }
+.sc-orange { background: linear-gradient(145deg,#fb923c 0%,#f97316 50%,#c2410c 100%); box-shadow: 0 6px 24px rgba(249,115,22,.22); }
+.sc-orange:hover { box-shadow: 0 14px 36px rgba(249,115,22,.34); }
+.sc-amber  { background: linear-gradient(145deg,#fcd34d 0%,#f59e0b 50%,#b45309 100%); box-shadow: 0 6px 24px rgba(217,119,6,.22); }
+.sc-amber:hover  { box-shadow: 0 14px 36px rgba(217,119,6,.34); }
+.sc-indigo { background: linear-gradient(145deg,#a5b4fc 0%,#818cf8 50%,#4f46e5 100%); box-shadow: 0 6px 24px rgba(99,102,241,.22); }
+.sc-indigo:hover { box-shadow: 0 14px 36px rgba(99,102,241,.34); }
+.sc-purple { background: linear-gradient(145deg,#d8b4fe 0%,#c084fc 50%,#9333ea 100%); box-shadow: 0 6px 24px rgba(147,51,234,.22); }
+.sc-purple:hover { box-shadow: 0 14px 36px rgba(147,51,234,.34); }
+.sc-blue   { background: linear-gradient(145deg,#1d6fc4 0%,#1a56db 50%,#073864 100%); box-shadow: 0 6px 24px rgba(11,94,168,.18); }
+.sc-blue:hover   { box-shadow: 0 14px 36px rgba(11,94,168,.30); }
+.sc-red    { background: linear-gradient(145deg,#f87171 0%,#ef4444 50%,#b91c1c 100%); box-shadow: 0 6px 24px rgba(220,38,38,.22); }
+.sc-red:hover    { box-shadow: 0 14px 36px rgba(220,38,38,.34); }
+.sc-teal   { background: linear-gradient(145deg,#5eead4 0%,#14b8a6 50%,#0d9488 100%); box-shadow: 0 6px 24px rgba(20,184,166,.22); }
+.sc-teal:hover   { box-shadow: 0 14px 36px rgba(20,184,166,.34); }
+
+/* ── CHART CARD ── */
+.chart-card {
+  background: #fff; border: 1px solid var(--gray-200); border-radius: 14px;
+  box-shadow: var(--card-shadow); overflow: hidden; display: flex; flex-direction: column;
+}
+.chart-card-header {
+  color: #fff; font-size: 13px; font-weight: 700;
+  padding: 13px 18px 11px; display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg,#1a56db 0%,#1d4ed8 100%);
+}
+.chart-card-sub {
+  font-size: 11px; color: var(--gray-500); padding: 8px 18px 10px;
+  background: var(--gray-50); border-bottom: 1px solid var(--gray-100);
+}
+.chart-card-body { position: relative; height: 200px; padding: 10px 14px 12px; flex: 1; }
+.chart-card-body canvas { position: absolute; inset: 10px 14px 12px; }
+
+/* ── TABLE CARD ── */
+.table-card {
+  background: #fff; border: 1px solid var(--gray-200); border-radius: 14px;
+  box-shadow: var(--card-shadow); overflow: hidden; margin-bottom: 20px;
+}
+.table-card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--gray-100);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; background: #fff;
+}
+.table-wrap { overflow-x: auto; }
+table.data-table { width: 100%; border-collapse: collapse; }
+table.data-table thead tr { background: var(--gray-50); }
+table.data-table th {
+  padding: 11px 16px; text-align: left; font-size: 10px; font-weight: 700;
+  color: var(--gray-400); text-transform: uppercase; letter-spacing: .8px;
+  border-bottom: 2px solid var(--gray-100); white-space: nowrap;
+}
+table.data-table th.sort::after { content: ' ↕'; opacity: .35; font-size: 9px; }
+table.data-table td { padding: 13px 16px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
+table.data-table tbody tr:last-child td { border-bottom: 0; }
+table.data-table tbody tr:hover { background: #F0F7FF; cursor: pointer; }
+
+/* ── CHIPS ── */
+.chip {
+  display: inline-flex; align-items: center; border-radius: 6px;
+  font-weight: 600; white-space: nowrap; padding: 3px 10px; font-size: 11px;
+  letter-spacing: .1px;
+}
+.chip-green  { background: var(--success-bg); color: #065f46; }
+.chip-red    { background: var(--danger-bg); color: #991b1b; }
+.chip-amber  { background: var(--warning-bg); color: #92400e; }
+.chip-blue   { background: var(--info-bg); color: #1e40af; }
+.chip-gray   { background: var(--gray-100); color: var(--gray-600); }
+.chip-indigo { background: #EEF5FC; color: var(--myunila); }
+.chip-purple { background: #EDE9FE; color: #6d28d9; }
+.chip-pink   { background: #FCE7F3; color: #9d174d; }
+
+/* ── SEARCH INPUT ── */
+.search-input {
+  padding: 7px 12px 7px 32px; border: 1.5px solid var(--gray-200);
+  border-radius: 8px; font-size: 12px; outline: none; font-family: 'Poppins', sans-serif;
+  background: var(--gray-50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2394A3B8' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center;
+  min-width: 170px; color: var(--gray-900); transition: border-color .13s, box-shadow .13s;
+}
+.search-input:focus { border-color: var(--myunila); box-shadow: 0 0 0 3px rgba(11,94,168,.1); background-color: #fff; }
+
+/* ── SELECT ── */
+.sel {
+  appearance: none; -webkit-appearance: none;
+  border: 1.5px solid var(--gray-200); border-radius: 8px;
+  padding: 7px 28px 7px 10px; font-size: 12px; color: var(--gray-700);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat calc(100% - 9px) center;
+  outline: none; cursor: pointer; font-family: 'Poppins', sans-serif; box-shadow: none;
+}
+.sel:focus { border-color: var(--myunila); }
+.sel.sm { padding: 5px 28px 5px 10px; font-size: 11px; border-radius: 7px; }
+
+/* ── BUTTONS ── */
+.btn-export {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 12px; border-radius: 7px; font-size: 11px; font-weight: 600;
+  background: #fff; border: 1.5px solid var(--myunila-100); color: var(--myunila);
+  cursor: pointer; transition: all 130ms; white-space: nowrap; font-family: 'Poppins', sans-serif;
+}
+.btn-export:hover { background: var(--myunila-50); border-color: var(--myunila); }
+.btn-close {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: #fff; color: var(--gray-600); border: 1px solid var(--gray-200);
+  cursor: pointer; transition: all 120ms; font-family: 'Poppins', sans-serif;
+}
+.btn-close:hover { background: var(--gray-50); }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 16px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: var(--myunila); color: #fff; border: none;
+  cursor: pointer; transition: all 120ms; font-family: 'Poppins', sans-serif;
+}
+.btn-primary:hover { background: #073864; }
+
+/* ── PAGINATION ── */
+.pagination {
+  padding: 10px 16px; display: flex; align-items: center; gap: 5px;
+  border-top: 1px solid var(--gray-100); background: var(--gray-50);
+}
+.page-btn {
+  padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--gray-200);
+  font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 120ms;
+  background: #fff; color: var(--gray-600); font-family: 'Poppins', sans-serif;
+}
+.page-btn:hover { border-color: var(--myunila); color: var(--myunila); }
+.page-btn.active { background: var(--myunila); border-color: var(--myunila); color: #fff; }
+.page-info { margin-left: auto; font-size: 10.5px; color: var(--gray-400); }
+
+/* ── ANALYSIS CARD ── */
+.ac-card {
+  position: relative; overflow: hidden;
+  background: #fff; border: 1px solid var(--gray-100);
+  border-radius: 14px; padding: 16px; box-shadow: var(--card-shadow);
+}
+.ac-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; background: var(--myunila); border-radius: 14px 14px 0 0;
+}
+
+/* ── NOTIFICATION PANEL ── */
+#notif-panel {
+  position: fixed; top: 66px; right: 14px; width: 300px;
+  background: #fff; border: 1px solid var(--gray-200); border-radius: 10px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.14); z-index: 500; overflow: hidden;
+  opacity: 0; visibility: hidden; transform: translateY(-8px) scale(.97);
+  transition: all .22s cubic-bezier(.4,0,.2,1);
+}
+#notif-panel.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+.notif-unread { position: relative; }
+.notif-unread::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: #0B5EA8; border-radius: 0 2px 2px 0;
+}
+
+/* ── TOAST ── */
+#toast-container {
+  position: fixed; bottom: 20px; right: 20px; z-index: 1000;
+  display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  border-radius: 10px; color: #fff; font-size: 12.5px; font-weight: 500;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16); pointer-events: all;
+  transform: translateX(110%); transition: transform .26s cubic-bezier(.34,1.2,.64,1);
+  max-width: 300px; font-family: 'Poppins', sans-serif;
+}
+.toast.visible { transform: translateX(0); }
+.toast-success { background: #059669; }
+.toast-error   { background: #DC2626; }
+.toast-warn    { background: #D97706; }
+.toast-info    { background: var(--myunila); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 700;
+  display: none; align-items: center; justify-content: center;
+  padding: 20px; backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 18px; max-width: 560px; width: 100%;
+  max-height: 92vh; overflow-y: auto;
+  box-shadow: 0 28px 64px rgba(0,0,0,.24);
+}
+.modal-box.wide { max-width: 680px; }
+.modal-header {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 18px 22px; border-bottom: 1px solid var(--gray-100);
+}
+.modal-avatar {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg,#1a56db,#073864);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+}
+.modal-footer {
+  padding: 12px 22px 18px; display: flex; gap: 8px; justify-content: flex-end;
+  border-top: 1px solid var(--gray-100);
+}
+
+/* ── EXPORT MODAL ── */
+.export-format-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 7px; border: 1.5px solid var(--gray-200);
+  cursor: pointer; transition: all 120ms; margin-bottom: 7px;
+}
+.export-format-row:hover { border-color: var(--myunila); background: var(--myunila-50); }
+.export-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+
+/* ── PROGRESS BAR ── */
+.prog-bar-track { background: var(--gray-100); border-radius: 999px; height: 7px; }
+.prog-bar-fill  { height: 7px; border-radius: 999px; background: var(--myunila); transition: width .6s; }
+
+/* ── TIMELINE ── */
+.timeline-item { display: flex; gap: 11px; align-items: flex-start; }
+.timeline-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px;
+}
+
+/* ── ALERT BOXES ── */
+.alert-box { display: flex; gap: 12px; padding: 13px 16px; border-radius: 10px; }
+.alert-blue { background: #DBEAFE; border-left: 4px solid #2563EB; }
+.alert-red  { background: #FFF5F5; border-left: 4px solid #DC2626; border-radius: 0 10px 10px 0; }
+.alert-warn { background: var(--warning-bg); border-left: 3px solid var(--warning); }
+.alert-danger { background: var(--danger-bg); border-left: 3px solid var(--danger); }
+
+/* ── STAT BOX ── */
+.stat-box {
+  border-radius: 10px; padding: 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.stat-box-val { font-size: 22px; font-weight: 700; line-height: 1; }
+.stat-box-lbl { font-size: 9.5px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: .6px; }
+
+/* ── GRIDS ── */
+.grid-5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+.col-span-2 { grid-column: span 2; }
+.col-span-5 { grid-column: span 5; }
+.mb-5 { margin-bottom: 20px; }
+.mb-4 { margin-bottom: 16px; }
+.mb-3 { margin-bottom: 12px; }
+.flex { display: flex; }
+.flex-wrap { flex-wrap: wrap; }
+.gap-2 { gap: 8px; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.ml-auto { margin-left: auto; }
+
+/* ── SECTION MONITOR LABEL ── */
+.monitor-label {
+  grid-column: span 5; display: flex; align-items: center; gap: 10px;
+  font-size: 9.5px; font-weight: 700; color: var(--gray-500);
+  text-transform: uppercase; letter-spacing: 1.6px;
+  margin: 6px 0 2px; padding-left: 12px;
+  border-left: 3px solid var(--myunila);
+}
+
+/* ── TABS ── */
+.tab-btn {
+  padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600;
+  border: 1.5px solid var(--gray-200); cursor: pointer; transition: all 120ms;
+  background: transparent; color: var(--gray-500); font-family: 'Poppins', sans-serif;
+}
+.tab-btn:hover, .tab-btn.active {
+  background: var(--myunila-50); color: var(--myunila); border-color: var(--myunila-100);
+}
+
+/* ── TOGGLE ── */
+.toggle { width: 36px; height: 20px; border-radius: 999px; background: var(--gray-200); position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0; }
+.toggle::after { content: ''; width: 16px; height: 16px; background: #fff; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.toggle.on { background: var(--myunila); }
+.toggle.on::after { left: 18px; }
+
+/* ── SECTION VISIBILITY ── */
+.section { display: block; }
+/* All sections always visible for single-page scroll */
+
+/* ── SCROLL ANCHOR OFFSET (for sticky topbar) ── */
+.section[id] { scroll-margin-top: 72px; padding-top: 4px; }
+
+/* ── ACTIVE NAV HIGHLIGHT via scroll spy ── */
+.nav-item.active { background: var(--myunila-50); color: var(--myunila); font-weight: 600; }
+
+@media print { .no-print { display: none !important; } }
+@media (max-width: 900px) {
+  #sidebar { display: none; }
+  #main { margin-left: 0; }
+}
+
+/* ── BACK TO TOP BUTTON ── */
+#back-to-top {
+  position: fixed; bottom: 24px; right: 24px; z-index: 800;
+  width: 42px; height: 42px; border-radius: 50%;
+  background: var(--myunila); color: #fff; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(26,86,219,.35);
+  opacity: 0; pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity .25s, transform .25s;
+  font-size: 16px;
+}
+#back-to-top.visible { opacity: 1; pointer-events: all; transform: translateY(0); }
+#back-to-top:hover { background: #073864; box-shadow: 0 6px 20px rgba(7,56,100,.4); }
+
+/* ── SECTION DIVIDER (between sections in scroll mode) ── */
+.scroll-section-gap { height: 10px; background: var(--background); }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════ -->
+<aside id="sidebar">
+  <div class="sidebar-logo">
+    <span><span class="logo-spk">SPK</span> <span class="logo-myunila">myUnila</span></span>
+  </div>
+  <nav>
+    <div class="nav-group">MENU UTAMA</div>
+    <button class="nav-item active" data-sec="sec-dashboard" onclick="navigate('sec-dashboard',this)">
+      <svg class="nav-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="flex-1">Dashboard</span>
+    </button>
+
+    <div class="nav-group">MONITORING DOSEN</div>
+    <button class="nav-item" data-sec="sec-dosen" onclick="navigate('sec-dosen',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="flex-1">Data Dosen</span>
+    </button>
+    <button class="nav-item" data-sec="sec-analisis" onclick="navigate('sec-analisis',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span class="flex-1">Analisis Kepegawaian</span>
+    </button>
+    <button class="nav-item" data-sec="sec-aktivitas" onclick="navigate('sec-aktivitas',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span class="flex-1">Aktivitas Dosen</span>
+    </button>
+    <button class="nav-item" data-sec="sec-beban" onclick="navigate('sec-beban',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="flex-1">Beban Bimbingan</span>
+    </button>
+    <button class="nav-item" data-sec="sec-publikasi" onclick="navigate('sec-publikasi',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span class="flex-1">EWS Publikasi</span>
+    </button>
+
+    <div class="nav-group">MONITORING MAHASISWA</div>
+    <button class="nav-item" data-sec="sec-mahasiswa" onclick="navigate('sec-mahasiswa',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      <span class="flex-1">Data Mahasiswa</span>
+    </button>
+    <button class="nav-item" data-sec="sec-anomali" onclick="navigate('sec-anomali',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span class="flex-1">Anomali Status UKT</span>
+      <span class="nav-badge">47</span>
+    </button>
+    <button class="nav-item" data-sec="sec-ews" onclick="navigate('sec-ews',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span class="flex-1">Early Warning DO</span>
+      <span class="nav-badge">12</span>
+    </button>
+    <button class="nav-item" data-sec="sec-kelulusan" onclick="navigate('sec-kelulusan',this)">
+      <svg class="nav-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+      <span class="flex-1">Kelulusan Tepat Waktu</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button onclick="showToast('Kembali ke Portal','info')">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Kembali ke Portal
+    </button>
+  </div>
+</aside>
+
+<!-- ════════════════════════════════════════
+     MAIN
+════════════════════════════════════════ -->
+<div id="main">
+
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-title">Sistem Pendukung Keputusan Pimpinan Universitas Lampung</div>
+      <div class="topbar-sep"></div>
+      <div class="topbar-bc">Beranda · <b id="breadcrumb-text">Dashboard</b></div>
+      <div class="topbar-actions no-print">
+        <button class="btn-bell" onclick="toggleNotif()">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-badge" id="notif-badge" style="display:none">6</span>
+        </button>
+        <div class="dd-profile-ref">
+          <button class="btn-profile" onclick="toggleProfileDD()">
+            <div class="profile-avatar">PS</div>
+            <div>
+              <div class="profile-name">Prof. Dr. Sukirman</div>
+              <div class="profile-role">Pimpinan</div>
+            </div>
+            <svg width="10" height="10" fill="none" stroke="#94A3B8" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="profile-dd" id="profile-dd">
+            <div class="dd-user-info">
+              <div class="name">Prof. Dr. Sukirman</div>
+              <div class="email">sukirman@unila.ac.id</div>
+              <div class="dd-user-badge">
+                <div class="dd-badge-row">
+                  <svg width="13" height="13" fill="none" stroke="#0B5EA8" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span class="lbl">Pimpinan</span>
+                </div>
+                <div class="dd-badge-row">
+                  <svg width="13" height="13" fill="none" stroke="#64748B" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="sub">Universitas Lampung</span>
+                </div>
+              </div>
+            </div>
+            <hr class="dd-divider"/>
+            <button class="dd-menu-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Profil Saya</button>
+            <button class="dd-menu-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Portal Aplikasi</button>
+            <button class="dd-menu-item"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Pengaturan</button>
+            <hr class="dd-divider"/>
+            <button class="dd-menu-item danger"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logout</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE CONTENT -->
+  <div id="page-content">
+    <div class="page-inner">
+
+<!-- ═══════════ DASHBOARD ═══════════ -->
+<div id="sec-dashboard" class="section">
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-2" style="margin-bottom:22px">
+    <div>
+      <div class="ph-title">Dashboard Monitoring Akademik</div>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:4px;line-height:1.55" id="dash-ts">Semester Genap 2025/2026 · Data real-time SIAKAD, Sister, PDDIKTI</div>
+    </div>
+    <div class="flex gap-2 items-center flex-wrap">
+      <select class="sel sm"><option>2025/2026</option><option>2024/2025</option><option>2023/2024</option></select>
+      <select class="sel sm"><option>Genap</option><option>Ganjil</option></select>
+      <button class="btn-export no-print" onclick="openExport('Dashboard','Ringkasan monitoring semester ini')">
+        <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Ekspor Data
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-5 mb-5">
+    <div class="monitor-label">Monitoring Dosen</div>
+    <div class="stat-card sc-green" onclick="navigate('sec-dosen')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">↑ 4% semester ini</span>
+        <div class="sc-icon">👨‍🏫</div>
+      </div>
+      <div class="sc-value">348</div>
+      <div class="sc-label">Total Dosen Aktif</div>
+      <div class="sc-sub">Semester Genap 2025/2026</div>
+    </div>
+    <div class="stat-card sc-orange" onclick="navigate('sec-analisis')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Perlu Tindak Lanjut</span>
+        <div class="sc-icon">⚠️</div>
+      </div>
+      <div class="sc-value">27</div>
+      <div class="sc-label">Tanpa Jabatan Fungsional</div>
+      <div class="sc-sub">Lebih dari 2 tahun belum diperbarui</div>
+    </div>
+    <div class="stat-card sc-amber" onclick="navigate('sec-analisis')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Perlu Perhatian</span>
+        <div class="sc-icon">📅</div>
+      </div>
+      <div class="sc-value">19</div>
+      <div class="sc-label">Belum Kenaikan Pangkat</div>
+      <div class="sc-sub">Masa kerja lebih dari 10 tahun</div>
+    </div>
+    <div class="stat-card sc-indigo" onclick="navigate('sec-analisis')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Perlu Monitoring</span>
+        <div class="sc-icon">🎓</div>
+      </div>
+      <div class="sc-value">31</div>
+      <div class="sc-label">Dosen Tanpa Gelar S3</div>
+      <div class="sc-sub">Mengajar lebih dari 10 tahun</div>
+    </div>
+    <div class="stat-card sc-purple" onclick="navigate('sec-analisis')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Perlu Tindak Lanjut</span>
+        <div class="sc-icon">📖</div>
+      </div>
+      <div class="sc-value">14</div>
+      <div class="sc-label">Dosen Belum Bergelar S2</div>
+      <div class="sc-sub">Perlu percepatan studi lanjut</div>
+    </div>
+
+    <div class="monitor-label">Monitoring Mahasiswa</div>
+    <div class="stat-card sc-blue" onclick="navigate('sec-mahasiswa')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Aktif semester ini</span>
+        <div class="sc-icon">🎓</div>
+      </div>
+      <div class="sc-value" style="font-size:32px">12.847</div>
+      <div class="sc-label">Total Mahasiswa Aktif</div>
+      <div class="sc-sub">Semester Genap 2025/2026</div>
+    </div>
+    <div class="stat-card sc-red" onclick="navigate('sec-ews')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">EWS Aktif</span>
+        <div class="sc-icon">🚨</div>
+      </div>
+      <div class="sc-value">12</div>
+      <div class="sc-label">Mahasiswa Risiko DO</div>
+      <div class="sc-sub">Dalam pemantauan ketat</div>
+    </div>
+    <div class="stat-card sc-teal" onclick="navigate('sec-kelulusan')">
+      <div class="flex items-center justify-between" style="margin-bottom:14px">
+        <span class="sc-trend">Target: 80%</span>
+        <div class="sc-icon">✅</div>
+      </div>
+      <div class="sc-value">78%</div>
+      <div class="sc-label">Kelulusan Tepat Waktu</div>
+      <div class="sc-sub">2% di bawah target nasional</div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-5">
+    <div class="chart-card">
+      <div class="chart-card-header">📊 Distribusi Jenjang Pendidikan Dosen</div>
+      <div class="chart-card-sub">Komposisi tingkat pendidikan terakhir seluruh dosen aktif</div>
+      <div class="chart-card-body"><canvas id="cDosen"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">🚨 Early Warning Mahasiswa Berisiko DO</div>
+      <div class="chart-card-sub">Distribusi mahasiswa bermasalah per semester akademik</div>
+      <div class="chart-card-body"><canvas id="cDO"></canvas></div>
+    </div>
+    <div class="chart-card col-span-2">
+      <div class="chart-card-header">📈 Tren Kelulusan Tepat Waktu (KTW) — 5 Tahun</div>
+      <div class="chart-card-sub">Persentase kelulusan tepat waktu per tahun akademik · Indikator efektivitas utama sistem monitoring</div>
+      <div class="chart-card-body"><canvas id="cKTW"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ DATA DOSEN ═══════════ -->
+<div id="sec-dosen" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label alt">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Data Dosen
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+    <div>
+      <div style="font-size:18px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Data Dosen Aktif
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:4px">348 dosen aktif terdaftar semester ini · Klik baris untuk melihat profil lengkap</div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Daftar Dosen Aktif</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <input class="search-input" placeholder="Cari nama / NIP..." id="dosen-search" oninput="filterDosen()"/>
+        <select class="sel" id="dosen-fak" onchange="filterDosen()">
+          <option>Semua Fakultas</option><option>FMIPA</option><option>Teknik</option>
+          <option>Ekonomi &amp; Bisnis</option><option>Hukum</option><option>FISIP</option><option>FKIP</option>
+        </select>
+        <select class="sel" id="dosen-pend" onchange="filterDosen()">
+          <option>Semua Pendidikan</option><option>S1</option><option>S2</option><option>S3</option>
+        </select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('Data Dosen','Profil lengkap 348 dosen aktif')">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Ekspor
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="dosen-table">
+        <thead><tr>
+          <th class="sort">#</th><th class="sort">Nama Dosen</th><th class="sort">Fakultas</th>
+          <th class="sort">Pendidikan</th><th class="sort">Jabatan Fungsional</th>
+          <th class="sort">Masa Kerja</th><th class="sort">Status</th>
+        </tr></thead>
+        <tbody id="dosen-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button>
+      <span class="page-info" id="dosen-info">1–9 dari 348 data</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ANALISIS KEPEGAWAIAN ═══════════ -->
+<div id="sec-analisis" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/></svg>
+      Analisis Kepegawaian
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Analisis Kepegawaian
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:999px;background:linear-gradient(90deg,#1a56db 0%,rgba(11,94,168,.55) 45%,transparent 100%)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px;line-height:1.55">Identifikasi dan monitoring dosen berdasarkan kriteria kepegawaian yang memerlukan perhatian khusus</div>
+    </div>
+  </div>
+  <div class="grid-5 mb-4">
+    <div class="ac-card"><div class="flex items-center justify-between" style="margin-bottom:10px"><div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,0,0,.04)">⚠️</div><span class="chip chip-amber">Peringatan</span></div><div style="font-size:11.5px;font-weight:600;color:var(--gray-700);margin-bottom:4px">Pendidikan &lt; S2</div><div style="font-size:28px;font-weight:900;color:#D97706;line-height:1;margin-bottom:5px">14</div><div style="font-size:10.5px;color:var(--gray-400);line-height:1.5">Belum memenuhi standar minimum S2</div></div>
+    <div class="ac-card"><div class="flex items-center justify-between" style="margin-bottom:10px"><div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,0,0,.04)">🚨</div><span class="chip chip-red">Kritis</span></div><div style="font-size:11.5px;font-weight:600;color:var(--gray-700);margin-bottom:4px">Tanpa Jabfung &gt;2th</div><div style="font-size:28px;font-weight:900;color:#DC2626;line-height:1;margin-bottom:5px">27</div><div style="font-size:10.5px;color:var(--gray-400);line-height:1.5">Alert otomatis 6 bulan sebelum batas</div></div>
+    <div class="ac-card"><div class="flex items-center justify-between" style="margin-bottom:10px"><div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,0,0,.04)">📅</div><span class="chip chip-blue">Monitor</span></div><div style="font-size:11.5px;font-weight:600;color:var(--gray-700);margin-bottom:4px">Kenaikan Pangkat &gt;10th</div><div style="font-size:28px;font-weight:900;color:var(--gray-900);line-height:1;margin-bottom:5px">19</div><div style="font-size:10.5px;color:var(--gray-400);line-height:1.5">Alert 3 tahun sebelum batas waktu</div></div>
+    <div class="ac-card"><div class="flex items-center justify-between" style="margin-bottom:10px"><div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,0,0,.04)">📚</div><span class="chip chip-amber">Perhatian</span></div><div style="font-size:11.5px;font-weight:600;color:var(--gray-700);margin-bottom:4px">Tanpa S3 &gt;10th</div><div style="font-size:28px;font-weight:900;color:#D97706;line-height:1;margin-bottom:5px">31</div><div style="font-size:10.5px;color:var(--gray-400);line-height:1.5">Masa kerja 10+ tahun, belum S3</div></div>
+    <div class="ac-card"><div class="flex items-center justify-between" style="margin-bottom:10px"><div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(0,0,0,.04)">🎓</div><span class="chip chip-indigo">Pantau</span></div><div style="font-size:11.5px;font-weight:600;color:var(--gray-700);margin-bottom:4px">S3 &gt;5th Belum Selesai</div><div style="font-size:28px;font-weight:900;color:var(--myunila);line-height:1;margin-bottom:5px">8</div><div style="font-size:10.5px;color:var(--gray-400);line-height:1.5">Studi S3 lebih dari 5 tahun</div></div>
+  </div>
+  <div class="alert-box alert-blue mb-4">
+    <div style="font-size:16px;flex-shrink:0;margin-top:1px">⏰</div>
+    <div>
+      <strong style="font-size:12.5px;font-weight:700;color:var(--gray-900)">Alert Otomatis Aktif</strong>
+      <p style="font-size:11.5px;color:var(--gray-600);margin-top:3px;line-height:1.6">Sistem mengirim notifikasi kepada dosen dan pimpinan <b>3 tahun sebelum</b> batas kenaikan pangkat dan <b>6 bulan sebelum</b> batas jabfung.</p>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Dosen yang Memerlukan Tindak Lanjut</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <select class="sel"><option>Semua Kategori</option><option>Belum S2</option><option>Tanpa Jabfung</option><option>Kenaikan Pangkat</option><option>Tanpa S3</option></select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('Analisis Dosen','Rekap kategori masalah dosen')">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Ekspor
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr><th class="sort">#</th><th class="sort">Nama Dosen</th><th class="sort">Fakultas</th><th class="sort">Masa Kerja</th><th class="sort">Pendidikan</th><th class="sort">Kategori</th></tr></thead>
+      <tbody>
+        <tr onclick="openDosenModal(1)"><td style="font-size:11px;color:var(--gray-400)">1</td><td><b style="font-size:12.5px;color:var(--gray-900)">Siti Rahayu, S.Pd.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">FKIP</td><td style="font-size:12.5px;color:var(--gray-600)">3 tahun</td><td><span class="chip chip-red">S1</span></td><td><span class="chip chip-red">Perhatian</span></td></tr>
+        <tr onclick="openDosenModal(3)"><td style="font-size:11px;color:var(--gray-400)">2</td><td><b style="font-size:12.5px;color:var(--gray-900)">Dewi Kurniawati, M.Sc.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">Ekonomi &amp; Bisnis</td><td style="font-size:12.5px;color:var(--gray-600)">2.5 tahun</td><td><span class="chip chip-indigo">S2</span></td><td><span class="chip chip-amber">Peringatan</span></td></tr>
+        <tr onclick="openDosenModal(7)"><td style="font-size:11px;color:var(--gray-400)">3</td><td><b style="font-size:12.5px;color:var(--gray-900)">Nining Hartati, M.Pd.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">FKIP</td><td style="font-size:12.5px;color:var(--gray-600)">7 tahun</td><td><span class="chip chip-indigo">S2</span></td><td><span class="chip chip-amber">Perlu S3</span></td></tr>
+        <tr onclick="openDosenModal(8)"><td style="font-size:11px;color:var(--gray-400)">4</td><td><b style="font-size:12.5px;color:var(--gray-900)">Agus Prasetyo, M.T.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">Teknik</td><td style="font-size:12.5px;color:var(--gray-600)">12 tahun</td><td><span class="chip chip-indigo">S2</span></td><td><span class="chip chip-indigo">Pantau S3</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info">1–4 dari 27 data</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ AKTIVITAS DOSEN ═══════════ -->
+<div id="sec-aktivitas" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      Aktivitas Dosen
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Aktivitas Dosen
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px;line-height:1.55">Monitoring beban mengajar dan produktivitas publikasi ilmiah dosen aktif</div>
+    </div>
+    <button class="btn-export no-print" onclick="openExport('Aktivitas Dosen','Rekap SKS dan publikasi dosen aktif')">
+      <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Ekspor Data
+    </button>
+  </div>
+  <div class="grid-2 mb-5">
+    <div class="chart-card">
+      <div class="chart-card-header">📊 Rata-rata Beban SKS per Fakultas</div>
+      <div class="chart-card-sub">Distribusi beban mengajar dosen aktif per semester ini</div>
+      <div class="chart-card-body" style="height:240px"><canvas id="cSKS"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">📚 Tren Publikasi Ilmiah Dosen — 5 Tahun</div>
+      <div class="chart-card-sub">Perbandingan publikasi nasional dan internasional per tahun</div>
+      <div class="chart-card-body" style="height:240px"><canvas id="cPub"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Daftar Aktivitas Dosen</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <input class="search-input" placeholder="Cari nama dosen..." />
+        <select class="sel sm"><option>Semua Status</option><option>Normal</option><option>Perhatian</option><option>Peringatan</option></select>
+        <select class="sel sm"><option>Semua Fakultas</option><option>FMIPA</option><option>Teknik</option><option>FKIP</option></select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th class="sort">#</th><th class="sort">Nama Dosen</th><th class="sort">Fakultas</th>
+        <th class="sort">SKS Mengajar</th><th class="sort">Publikasi</th><th class="sort">Pub. Terakhir</th><th class="sort">Status</th>
+      </tr></thead>
+      <tbody>
+        <tr onclick="openDosenModal(0)"><td style="font-size:11px;color:var(--gray-400)">1</td><td><b style="font-size:12.5px;color:var(--gray-900)">Dr. Ahmad Fauzi, M.Si.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">FMIPA</td><td style="font-size:12.5px;color:var(--gray-600)">9 SKS</td><td style="font-size:12.5px;color:var(--gray-600)">3 Jurnal</td><td style="font-size:12.5px;color:var(--gray-600)">Nov 2023</td><td><span class="chip chip-green">Normal</span></td></tr>
+        <tr onclick="openDosenModal(1)"><td style="font-size:11px;color:var(--gray-400)">2</td><td><b style="font-size:12.5px;color:var(--gray-900)">Siti Rahayu, S.Pd.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">FKIP</td><td style="font-size:12.5px;color:var(--gray-600)">6 SKS</td><td style="font-size:12.5px;color:var(--gray-600)">1 Jurnal</td><td style="font-size:12.5px;color:var(--gray-600)">Sep 2022</td><td><span class="chip chip-red">Perhatian</span></td></tr>
+        <tr onclick="openDosenModal(2)"><td style="font-size:11px;color:var(--gray-400)">3</td><td><b style="font-size:12.5px;color:var(--gray-900)">Budi Santoso, M.Eng.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">Teknik</td><td style="font-size:12.5px;color:var(--gray-600)">6 SKS</td><td style="font-size:12.5px;color:var(--gray-600)">6 Jurnal</td><td style="font-size:12.5px;color:var(--gray-600)">Mar 2024</td><td><span class="chip chip-green">Normal</span></td></tr>
+        <tr onclick="openDosenModal(4)"><td style="font-size:11px;color:var(--gray-400)">4</td><td><b style="font-size:12.5px;color:var(--gray-900)">Prof. Hendra Wijaya, Ph.D.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:12.5px;color:var(--gray-600)">Hukum</td><td style="font-size:12.5px;color:var(--gray-600)">12 SKS</td><td style="font-size:12.5px;color:var(--gray-600)">5 Jurnal</td><td style="font-size:12.5px;color:var(--gray-600)">Feb 2024</td><td><span class="chip chip-green">Normal</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info">1–4 dari 348 data</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ BEBAN BIMBINGAN ═══════════ -->
+<div id="sec-beban" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label alt">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Beban Bimbingan
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Beban Bimbingan Dosen
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px">Monitoring distribusi beban bimbingan mahasiswa per dosen</div>
+    </div>
+  </div>
+  <div class="grid-4 mb-5">
+    <div class="stat-card sc-blue" style="min-height:140px"><div class="sc-value" style="font-size:32px">8.2</div><div class="sc-label">Rata-rata Bimbingan</div><div class="sc-sub">mahasiswa per dosen</div></div>
+    <div class="stat-card sc-red" style="min-height:140px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">Tinggi</div><div class="sc-value" style="font-size:32px">12</div><div class="sc-label">Beban Tinggi (&gt;15 mhs)</div><div class="sc-sub">dosen kelebihan beban bimbingan</div></div>
+    <div class="stat-card sc-amber" style="min-height:140px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">Rendah</div><div class="sc-value" style="font-size:32px">18</div><div class="sc-label">Beban Rendah (&lt;3 mhs)</div><div class="sc-sub">dosen kurang beban bimbingan</div></div>
+    <div class="stat-card sc-green" style="min-height:140px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">Ideal</div><div class="sc-value" style="font-size:32px">318</div><div class="sc-label">Beban Ideal (5–12 mhs)</div><div class="sc-sub">dosen dalam rentang ideal</div></div>
+  </div>
+  <div class="grid-2 mb-5">
+    <div class="chart-card">
+      <div class="chart-card-header">🍩 Distribusi Kategori Beban Bimbingan</div>
+      <div class="chart-card-sub">Persentase dosen per kategori beban bimbingan mahasiswa</div>
+      <div class="chart-card-body"><canvas id="cBimbPie"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">📉 Korelasi Beban Bimbingan Dosen &amp; KTW</div>
+      <div class="chart-card-sub">Dampak ketidakmerataan bimbingan terhadap Kelulusan Tepat Waktu (%)</div>
+      <div class="chart-card-body"><canvas id="cBimbKTW"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Detail Beban Bimbingan</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <select class="sel sm"><option>Semua Jenjang</option><option>S1</option><option>S2</option><option>S3</option></select>
+        <select class="sel sm"><option>Semua Fakultas</option><option>Teknik</option><option>FMIPA</option><option>Hukum</option></select>
+        <select class="sel sm"><option>Semua Kategori</option><option>Tinggi &gt;15</option><option>Ideal 5–12</option><option>Rendah &lt;3</option></select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('Beban Bimbingan','Distribusi beban bimbingan per dosen')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th class="sort">#</th><th class="sort">Nama Dosen</th><th class="sort">Program Studi</th>
+        <th class="sort">Jenjang</th><th class="sort">Total Bimbingan</th><th class="sort">Aktif</th><th class="sort">Selesai</th><th class="sort">Kategori Beban</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-size:11px;color:var(--gray-400)">1</td><td><b>Agus Prasetyo, M.T.</b></td><td style="color:var(--gray-600)">Teknik Sipil</td><td><span class="chip chip-indigo">S1</span></td><td style="font-weight:600">19</td><td style="color:var(--gray-600)">15</td><td style="color:var(--gray-600)">4</td><td><span class="chip chip-red">Tinggi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2</td><td><b>Dr. Ahmad Fauzi, M.Si.</b></td><td style="color:var(--gray-600)">Magister Matematika</td><td><span class="chip chip-indigo">S2</span></td><td style="font-weight:600">17</td><td style="color:var(--gray-600)">12</td><td style="color:var(--gray-600)">5</td><td><span class="chip chip-red">Tinggi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">3</td><td><b>Dr. Iwan Saputra, M.Sc.</b></td><td style="color:var(--gray-600)">Magister Teknik Sipil</td><td><span class="chip chip-indigo">S2</span></td><td style="font-weight:600">16</td><td style="color:var(--gray-600)">14</td><td style="color:var(--gray-600)">2</td><td><span class="chip chip-red">Tinggi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">4</td><td><b>Prof. Hendra Wijaya, Ph.D.</b></td><td style="color:var(--gray-600)">Ilmu Hukum</td><td><span class="chip chip-indigo">S3</span></td><td style="font-weight:600">11</td><td style="color:var(--gray-600)">8</td><td style="color:var(--gray-600)">3</td><td><span class="chip chip-green">Ideal</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">5</td><td><b>Rina Susanti, M.Hum.</b></td><td style="color:var(--gray-600)">Ilmu Komunikasi</td><td><span class="chip chip-indigo">S1</span></td><td style="font-weight:600">9</td><td style="color:var(--gray-600)">7</td><td style="color:var(--gray-600)">2</td><td><span class="chip chip-green">Ideal</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">6</td><td><b>Budi Santoso, M.Eng.</b></td><td style="color:var(--gray-600)">Teknik Mesin</td><td><span class="chip chip-indigo">S1</span></td><td style="font-weight:600">8</td><td style="color:var(--gray-600)">6</td><td style="color:var(--gray-600)">2</td><td><span class="chip chip-green">Ideal</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">7</td><td><b>Dewi Kurniawati, M.Sc.</b></td><td style="color:var(--gray-600)">D3 Akuntansi</td><td><span class="chip chip-indigo">D3</span></td><td style="font-weight:600">6</td><td style="color:var(--gray-600)">5</td><td style="color:var(--gray-600)">1</td><td><span class="chip chip-green">Ideal</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">8</td><td><b>Nining Hartati, M.Pd.</b></td><td style="color:var(--gray-600)">Magister Pend. Matematika</td><td><span class="chip chip-indigo">S2</span></td><td style="font-weight:600">4</td><td style="color:var(--gray-600)">4</td><td style="color:var(--gray-600)">0</td><td><span class="chip chip-amber">Rendah</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">9</td><td><b>Siti Rahayu, S.Pd.</b></td><td style="color:var(--gray-600)">Pendidikan Biologi</td><td><span class="chip chip-indigo">S1</span></td><td style="font-weight:600">2</td><td style="color:var(--gray-600)">2</td><td style="color:var(--gray-600)">0</td><td><span class="chip chip-amber">Rendah</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info">1–9 dari 348 data</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ EWS PUBLIKASI ═══════════ -->
+<div id="sec-publikasi" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label alt">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 20h20M7 20V10M12 20V4M17 20v-7"/></svg>
+      EWS Publikasi Dosen
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div style="margin-bottom:6px">
+    <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+      Early Warning System Publikasi — Kewajiban Publikasi Profesor &amp; Lektor Kepala
+      <span style="position:absolute;bottom:0;left:0;height:3px;width:200px;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+    </div>
+    <div style="font-size:11px;color:var(--gray-400);margin-top:8px">Monitoring kewajiban publikasi ilmiah Guru Besar (Profesor) setiap 3 tahun sekali</div>
+  </div>
+  <div class="alert-box alert-red mb-5" style="margin-top:16px">
+    <div style="font-size:16px;flex-shrink:0;margin-top:1px">🚨</div>
+    <div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--gray-900);margin-bottom:3px">Kewajiban Publikasi Profesor Tidak Terpantau</div>
+      <p style="font-size:11.5px;color:var(--gray-600);line-height:1.6">Profesor wajib mempublikasikan karya ilmiah setiap <b>3 tahun</b>. Tanpa monitoring otomatis, banyak yang terlambat dan berisiko kehilangan tunjangan jabatan. Sistem mengirimkan <b>peringatan otomatis</b> jauh sebelum batas waktu untuk mencegah risiko tersebut.</p>
+    </div>
+  </div>
+  <div class="grid-4 mb-5">
+    <div class="stat-card sc-blue" style="min-height:130px"><div class="sc-icon" style="margin-bottom:12px">🎓</div><div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">TOTAL GURU BESAR AKTIF</div><div class="sc-value" style="font-size:30px;margin-bottom:4px">42</div><div class="sc-sub">Profesor aktif di UNILA</div></div>
+    <div class="stat-card sc-green" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">Aman</div><div class="sc-icon" style="margin-bottom:12px">✅</div><div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">KEWAJIBAN TERPENUHI</div><div class="sc-value" style="font-size:30px;margin-bottom:4px">28</div><div class="sc-sub">Sudah publikasi ≤3 tahun ini</div></div>
+    <div class="stat-card sc-amber" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;animation:blink 2s infinite">Segera</div><div class="sc-icon" style="margin-bottom:12px">⏰</div><div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">MENDEKATI BATAS (&lt;1 TAHUN)</div><div class="sc-value" style="font-size:30px;margin-bottom:4px">9</div><div class="sc-sub">Perlu segera publikasi</div></div>
+    <div class="stat-card sc-red" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;animation:blink 2s infinite">Kritis</div><div class="sc-icon" style="margin-bottom:12px">🚨</div><div style="font-size:9px;font-weight:700;color:rgba(255,255,255,.75);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">MELEWATI BATAS 3 TAHUN</div><div class="sc-value" style="font-size:30px;margin-bottom:4px">5</div><div class="sc-sub">Berisiko kehilangan tunjangan</div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Status Publikasi Profesor</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <select class="sel"><option>Semua Fakultas</option><option>Hukum</option><option>FMIPA</option><option>Teknik</option><option>Ekonomi</option></select>
+        <select class="sel"><option>Semua Status</option><option>Aman</option><option>Mendekati Batas</option><option>Melewati Batas</option></select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('EWS Publikasi Profesor','Status kewajiban publikasi Profesor UNILA')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th>#</th><th class="sort">Nama Profesor</th><th class="sort">Fakultas</th>
+        <th class="sort">Status</th><th class="sort">Total Publikasi</th><th class="sort">Publikasi Terakhir</th><th class="sort">Batas Publikasi</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-size:11px;color:var(--gray-400)">1</td><td><b style="font-size:12px;color:var(--gray-900)">Prof. Hendra Wijaya, Ph.D.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:11.5px;color:var(--gray-600)">Hukum</td><td><span class="chip chip-green">Aman</span></td><td><span class="chip chip-green">12 Jurnal</span></td><td style="font-size:11.5px;color:var(--gray-600)">Jan 2025</td><td style="font-size:11.5px;color:var(--gray-600)">Jan 2028</td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2</td><td><b style="font-size:12px;color:var(--gray-900)">Prof. Sari Kusuma, Ph.D.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:11.5px;color:var(--gray-600)">FMIPA</td><td><span class="chip chip-red">Peringatan</span></td><td><span class="chip chip-green">7 Jurnal</span></td><td style="font-size:11.5px;color:var(--gray-600)">Mar 2022</td><td style="font-size:11.5px;color:var(--gray-600)">Mar 2025</td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">3</td><td><b style="font-size:12px;color:var(--gray-900)">Prof. Ahmad Subhan, M.Sc.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:11.5px;color:var(--gray-600)">Teknik</td><td><span class="chip chip-amber">Perhatian</span></td><td><span class="chip chip-green">9 Jurnal</span></td><td style="font-size:11.5px;color:var(--gray-600)">Nov 2024</td><td style="font-size:11.5px;color:var(--gray-600)">Nov 2027</td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">4</td><td><b style="font-size:12px;color:var(--gray-900)">Prof. Diana Lestari, Ph.D.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:11.5px;color:var(--gray-600)">Ekonomi</td><td><span class="chip chip-red">Peringatan</span></td><td><span class="chip chip-red">5 Jurnal</span></td><td style="font-size:11.5px;color:var(--gray-600)">Feb 2021</td><td style="font-size:11.5px;color:var(--gray-600)">Feb 2024</td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">5</td><td><b style="font-size:12px;color:var(--gray-900)">Prof. Bambang Riyadi, Ph.D.</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td><td style="font-size:11.5px;color:var(--gray-600)">FISIP</td><td><span class="chip chip-amber">Perhatian</span></td><td><span class="chip chip-green">8 Jurnal</span></td><td style="font-size:11.5px;color:var(--gray-600)">Jun 2024</td><td style="font-size:11.5px;color:var(--gray-600)">Jun 2027</td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info">1–5 dari 42 Profesor</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ DATA MAHASISWA ═══════════ -->
+<div id="sec-mahasiswa" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label alt">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      Data Mahasiswa
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+    <div>
+      <div style="font-size:18px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Data Mahasiswa Aktif
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:4px">Klik baris untuk melihat profil lengkap mahasiswa</div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Daftar Mahasiswa Aktif</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <input class="search-input" placeholder="Cari nama / NPM..." id="mhs-search" oninput="filterMhs()"/>
+        <select class="sel sm" id="mhs-sem" onchange="filterMhs()"><option>Semua Semester</option><option>Sem 1–2</option><option>Sem 3–4</option><option>Sem 5–6</option><option>Sem 7+</option></select>
+        <select class="sel sm" id="mhs-status" onchange="filterMhs()"><option>Semua Status</option><option>Normal</option><option>Perhatian</option><option>SP1</option><option>SP2</option></select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('Data Mahasiswa','Profil lengkap mahasiswa aktif')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th class="sort">NPM</th><th class="sort">Nama</th><th class="sort">Prodi</th>
+        <th class="sort">Sem</th><th class="sort">IPK</th><th class="sort">SKS</th><th class="sort">Status</th>
+      </tr></thead>
+      <tbody id="mhs-tbody"></tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info" id="mhs-info">1–10 dari 12.847 data</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ ANOMALI STATUS UKT ═══════════ -->
+<div id="sec-anomali" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Anomali Status UKT
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Anomali Status Mahasiswa Aktif vs Pembayaran UKT
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px">Mahasiswa berstatus aktif di SIAKAD namun tidak ada riwayat pembayaran UKT dalam 2 semester terakhir</div>
+    </div>
+  </div>
+  <div class="grid-3 mb-5">
+    <div class="stat-card sc-red" style="min-height:140px"><div class="sc-icon" style="margin-bottom:12px">⚠️</div><div class="sc-value" style="font-size:32px">47</div><div class="sc-label">Total Kasus Ditemukan</div><div class="sc-sub">Mahasiswa aktif tanpa UKT</div></div>
+    <div class="stat-card sc-amber" style="min-height:140px"><div class="sc-icon" style="margin-bottom:12px">📅</div><div class="sc-value" style="font-size:32px">3.7</div><div class="sc-label">Rata-rata Tidak Bayar</div><div class="sc-sub">semester berturut-turut</div></div>
+    <div class="stat-card sc-blue" style="min-height:140px"><div class="sc-icon" style="margin-bottom:12px">💰</div><div class="sc-value" style="font-size:24px">Rp 847 Jt</div><div class="sc-label">Estimasi Tunggakan Total</div><div class="sc-sub">Estimasi keseluruhan kasus</div></div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Daftar Anomali UKT</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <select class="sel sm"><option>Semua Prodi</option><option>Manajemen</option><option>Teknik Sipil</option><option>Ilmu Hukum</option><option>Kimia</option></select>
+        <select class="sel sm"><option>Semua Angkatan</option><option>2019</option><option>2020</option><option>2021</option></select>
+        <button class="btn-export no-print" onclick="openExport('Anomali UKT','Daftar kasus anomali status UKT mahasiswa')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th class="sort">NPM</th><th class="sort">Nama</th><th class="sort">Prodi</th><th class="sort">Angkatan</th>
+        <th class="sort">Terakhir Bayar</th><th class="sort">Sem Menunggak</th><th class="sort">Estimasi Tunggakan</th><th class="sort">Aksi</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2019012034</td><td><b>Ahmad Rifai</b></td><td style="color:var(--gray-600)">Manajemen</td><td style="color:var(--gray-600)">2019</td><td style="color:var(--gray-600)">Genap 2022/2023</td><td style="color:#DC2626;font-weight:700">4 Sem</td><td style="color:var(--gray-600)">Rp 21.200.000</td><td><span class="chip chip-red">Perlu Verifikasi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2020033091</td><td><b>Bintang Cahaya</b></td><td style="color:var(--gray-600)">Teknik Sipil</td><td style="color:var(--gray-600)">2020</td><td style="color:var(--gray-600)">Ganjil 2023/2024</td><td style="color:#D97706;font-weight:700">3 Sem</td><td style="color:var(--gray-600)">Rp 18.600.000</td><td><span class="chip chip-red">Perlu Verifikasi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2019045011</td><td><b>Citra Dewi</b></td><td style="color:var(--gray-600)">Ilmu Hukum</td><td style="color:var(--gray-600)">2019</td><td style="color:var(--gray-600)">Ganjil 2023/2024</td><td style="color:#D97706;font-weight:700">3 Sem</td><td style="color:var(--gray-600)">Rp 15.900.000</td><td><span class="chip chip-amber">Pantau</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2020011077</td><td><b>Dani Pratama</b></td><td style="color:var(--gray-600)">Kimia</td><td style="color:var(--gray-600)">2020</td><td style="color:var(--gray-600)">Genap 2021/2022</td><td style="color:#DC2626;font-weight:700">5 Sem</td><td style="color:var(--gray-600)">Rp 26.500.000</td><td><span class="chip chip-red">Perlu Verifikasi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2019031088</td><td><b>Fajar Setiawan</b></td><td style="color:var(--gray-600)">Teknik Informatika</td><td style="color:var(--gray-600)">2019</td><td style="color:var(--gray-600)">Ganjil 2022/2023</td><td style="color:#DC2626;font-weight:700">5 Sem</td><td style="color:var(--gray-600)">Rp 28.750.000</td><td><span class="chip chip-red">Perlu Verifikasi</span></td></tr>
+        <tr><td style="font-size:11px;color:var(--gray-400)">2019056003</td><td><b>Indah Lestari</b></td><td style="color:var(--gray-600)">Manajemen</td><td style="color:var(--gray-600)">2019</td><td style="color:var(--gray-600)">Genap 2021/2022</td><td style="color:#DC2626;font-weight:700">6 Sem</td><td style="color:var(--gray-600)">Rp 33.600.000</td><td><span class="chip chip-red">Perlu Verifikasi</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><button class="page-btn">2</button><span class="page-info">1–6 dari 47 data</span></div>
+  </div>
+</div>
+
+<!-- ═══════════ EARLY WARNING DO ═══════════ -->
+<div id="sec-ews" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Early Warning DO
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Early Warning System — Risiko Drop Out
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px">Mahasiswa dengan IPK di bawah standar yang terindikasi berisiko DO</div>
+    </div>
+    <button class="btn-export no-print" onclick="openExport('EWS Drop Out','Mahasiswa berisiko DO semester ini')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+  </div>
+  <div class="flex gap-2 mb-4">
+    <button class="tab-btn active" id="tab-sp1" onclick="switchTab('sp1')">⚠️ SP1 — Semester 5</button>
+    <button class="tab-btn" id="tab-sp2" onclick="switchTab('sp2')">🚨 SP2 — Semester 8</button>
+  </div>
+  <div id="sp1-panel">
+    <div class="alert-box alert-warn mb-3">
+      <div style="font-size:15px;flex-shrink:0;margin-top:1px">⚠️</div>
+      <div><strong style="font-size:12px;font-weight:700;color:var(--gray-900)">Surat Peringatan 1 (SP1)</strong><p style="font-size:11px;color:var(--gray-600);margin-top:2px;line-height:1.5">Mahasiswa semester 5, IPK &lt; 2.0. Total: <b>7 mahasiswa</b>. Notifikasi dikirim ke dosen PA.</p></div>
+    </div>
+    <div class="table-card" style="margin-bottom:18px">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--gray-100)"><div style="font-size:12.5px;font-weight:700;color:var(--gray-900)">Mahasiswa SP1</div></div>
+      <div class="table-wrap">
+        <table class="data-table"><thead><tr><th>NPM</th><th>Nama</th><th>Prodi</th><th>Sem</th><th>IPK</th><th>SKS</th><th>Dosen PA</th><th>Status</th></tr></thead>
+        <tbody id="ews-sp1-tbody"></tbody></table>
+      </div>
+      <div class="pagination"><span class="page-info">1–7 dari 7 data</span></div>
+    </div>
+  </div>
+  <div id="sp2-panel" style="display:none">
+    <div class="alert-box alert-danger mb-3">
+      <div style="font-size:15px;flex-shrink:0;margin-top:1px">🚨</div>
+      <div><strong style="font-size:12px;font-weight:700;color:var(--gray-900)">Surat Peringatan 2 (SP2)</strong><p style="font-size:11px;color:var(--gray-600);margin-top:2px;line-height:1.5">Mahasiswa semester 8, IPK &lt; 2.0. Total: <b>5 mahasiswa</b>. Risiko DROP OUT sangat tinggi.</p></div>
+    </div>
+    <div class="table-card" style="margin-bottom:18px">
+      <div style="padding:12px 16px;border-bottom:1px solid var(--gray-100)"><div style="font-size:12.5px;font-weight:700;color:var(--gray-900)">Mahasiswa SP2 — Risiko Tinggi</div></div>
+      <div class="table-wrap">
+        <table class="data-table"><thead><tr><th>NPM</th><th>Nama</th><th>Prodi</th><th>Sem</th><th>IPK</th><th>SKS</th><th>Dosen PA</th><th>Status</th></tr></thead>
+        <tbody id="ews-sp2-tbody"></tbody></table>
+      </div>
+      <div class="pagination"><span class="page-info">1–5 dari 5 data</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ KELULUSAN TEPAT WAKTU ═══════════ -->
+<div id="sec-kelulusan" class="section">
+  <div class="sec-div">
+    <div class="sec-div-line-l"></div>
+    <div class="sec-div-label alt">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+      Kelulusan Tepat Waktu
+    </div>
+    <div class="sec-div-line-r"></div>
+  </div>
+  <div class="flex items-center justify-between gap-4 mb-5 flex-wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;color:var(--gray-900);display:inline-block;position:relative;padding-bottom:6px">
+        Kelulusan Tepat Waktu (KTW)
+        <span style="position:absolute;bottom:0;left:0;height:2px;width:100%;border-radius:2px;background:linear-gradient(90deg,#1a56db,transparent)"></span>
+      </div>
+      <div style="font-size:11px;color:var(--gray-500);margin-top:5px">Monitoring persentase kelulusan sesuai masa studi ideal per program studi</div>
+    </div>
+  </div>
+  <div class="grid-4 mb-5">
+    <div class="stat-card sc-blue" style="min-height:130px"><div class="sc-icon" style="margin-bottom:10px">🎓</div><div class="sc-value" style="font-size:28px">2.348</div><div class="sc-label" style="font-size:10px">Total Lulusan 2025</div></div>
+    <div class="stat-card sc-green" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">78%</div><div class="sc-icon" style="margin-bottom:10px">✅</div><div class="sc-value" style="font-size:28px">1.831</div><div class="sc-label" style="font-size:10px">Tepat Waktu ≤8 Semester</div></div>
+    <div class="stat-card sc-amber" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">17.5%</div><div class="sc-icon" style="margin-bottom:10px">⏱</div><div class="sc-value" style="font-size:28px">412</div><div class="sc-label" style="font-size:10px">Terlambat 9–10 Semester</div></div>
+    <div class="stat-card sc-red" style="min-height:130px"><div style="position:absolute;top:12px;right:12px;font-size:9px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff">4.5%</div><div class="sc-icon" style="margin-bottom:10px">⛔</div><div class="sc-value" style="font-size:28px">105</div><div class="sc-label" style="font-size:10px">Terlambat &gt;10 Semester</div></div>
+  </div>
+  <div class="grid-2 mb-5">
+    <div class="chart-card">
+      <div class="chart-card-header">📊 Jumlah Lulusan per Tahun</div>
+      <div class="chart-card-sub">Perbandingan lulusan tepat waktu vs terlambat 2021–2025</div>
+      <div class="chart-card-body"><canvas id="cGrad"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-header">📡 KTW per Fakultas (Radar)</div>
+      <div class="chart-card-sub">Distribusi persentase kelulusan tepat waktu per fakultas</div>
+      <div class="chart-card-body"><canvas id="cFak"></canvas></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-card-header">
+      <div class="thead-title">Rekap KTW per Program Studi</div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <div style="position:relative">
+          <svg style="position:absolute;left:8px;top:50%;transform:translateY(-50%);pointer-events:none" width="12" height="12" fill="none" stroke="var(--gray-400)" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="Cari program studi..." style="font-size:11px;border:1px solid var(--gray-200);border-radius:7px;padding:5px 10px 5px 26px;outline:none;width:180px;font-family:'Poppins',sans-serif;color:var(--gray-600)"/>
+        </div>
+        <select class="sel sm"><option>Semua Fakultas</option><option>Teknik</option><option>Ekonomi &amp; Bisnis</option><option>FISIP</option><option>FKIP</option><option>Pertanian</option><option>Kedokteran</option><option>Pascasarjana</option></select>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option></select>
+        <button class="btn-export no-print" onclick="openExport('KTW per Prodi','Rekap kelulusan tepat waktu per program studi')"><svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Ekspor</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table"><thead><tr>
+        <th class="sort">Program Studi</th><th class="sort">Jenjang</th><th class="sort">Fakultas</th>
+        <th class="sort">Total</th><th class="sort">Tepat Waktu</th><th class="sort">Terlambat</th><th class="sort">%</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><b>Teknik Informatika</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">Teknik</td><td style="color:var(--gray-600)">142</td><td style="color:var(--gray-600)">119</td><td style="color:var(--gray-600)">23</td><td><span class="chip chip-green">83.8%</span></td></tr>
+        <tr><td><b>Teknik Sipil</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">Teknik</td><td style="color:var(--gray-600)">98</td><td style="color:var(--gray-600)">78</td><td style="color:var(--gray-600)">20</td><td><span class="chip chip-green">79.6%</span></td></tr>
+        <tr><td><b>Ilmu Komunikasi</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">FISIP</td><td style="color:var(--gray-600)">134</td><td style="color:var(--gray-600)">107</td><td style="color:var(--gray-600)">27</td><td><span class="chip chip-green">79.9%</span></td></tr>
+        <tr><td><b>Manajemen</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">Ekonomi &amp; Bisnis</td><td style="color:var(--gray-600)">210</td><td style="color:var(--gray-600)">155</td><td style="color:var(--gray-600)">55</td><td><span class="chip chip-amber">73.8%</span></td></tr>
+        <tr><td><b>Akuntansi</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">Ekonomi &amp; Bisnis</td><td style="color:var(--gray-600)">186</td><td style="color:var(--gray-600)">148</td><td style="color:var(--gray-600)">38</td><td><span class="chip chip-green">79.6%</span></td></tr>
+        <tr><td><b>Ilmu Komputer</b></td><td><span class="chip chip-blue">S1</span></td><td style="color:var(--gray-600)">FMIPA</td><td style="color:var(--gray-600)">103</td><td style="color:var(--gray-600)">88</td><td style="color:var(--gray-600)">15</td><td><span class="chip chip-green">85.4%</span></td></tr>
+        <tr><td><b>Magister Manajemen</b></td><td><span class="chip chip-purple">S2</span></td><td style="color:var(--gray-600)">Pascasarjana</td><td style="color:var(--gray-600)">58</td><td style="color:var(--gray-600)">49</td><td style="color:var(--gray-600)">9</td><td><span class="chip chip-green">84.5%</span></td></tr>
+        <tr><td><b>Profesi Dokter</b></td><td><span class="chip chip-green">Profesi</span></td><td style="color:var(--gray-600)">Kedokteran</td><td style="color:var(--gray-600)">64</td><td style="color:var(--gray-600)">55</td><td style="color:var(--gray-600)">9</td><td><span class="chip chip-green">85.9%</span></td></tr>
+        <tr><td><b>D3 Manajemen Informatika</b></td><td><span class="chip chip-amber">D3</span></td><td style="color:var(--gray-600)">Teknik</td><td style="color:var(--gray-600)">67</td><td style="color:var(--gray-600)">54</td><td style="color:var(--gray-600)">13</td><td><span class="chip chip-green">80.6%</span></td></tr>
+        <tr><td><b>Ilmu Ekonomi</b></td><td><span class="chip chip-pink">S3</span></td><td style="color:var(--gray-600)">Pascasarjana</td><td style="color:var(--gray-600)">18</td><td style="color:var(--gray-600)">12</td><td style="color:var(--gray-600)">6</td><td><span class="chip chip-amber">66.7%</span></td></tr>
+      </tbody></table>
+    </div>
+    <div class="pagination"><button class="page-btn active">1</button><span class="page-info">1–10 dari 18 prodi</span></div>
+  </div>
+</div>
+
+    </div><!-- .page-inner -->
+  </div><!-- #page-content -->
+</div><!-- #main -->
+</div><!-- #app -->
+
+<!-- ════════════════════════════════════
+     NOTIFICATION PANEL
+════════════════════════════════════ -->
+<div id="notif-panel">
+  <div style="padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--gray-100)">
+    <span style="font-size:13.5px;font-weight:700;color:var(--gray-900)">Notifikasi</span>
+    <span id="notif-count-badge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#DC2626;color:#fff">6 Baru</span>
+  </div>
+  <div style="max-height:360px;overflow-y:auto" id="notif-list"></div>
+  <div style="padding:10px 14px;text-align:center;border-top:1px solid var(--gray-100)">
+    <button style="font-size:11.5px;font-weight:600;color:var(--myunila);background:transparent;border:none;cursor:pointer">Lihat Semua Notifikasi</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     EXPORT MODAL
+════════════════════════════════════ -->
+<div class="modal-overlay" id="export-modal" onclick="if(event.target===this)closeExport()">
+  <div class="modal-box" style="max-width:360px">
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:15px 18px 12px;border-bottom:1px solid var(--gray-100)">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:700;color:var(--gray-900)">Ekspor: <span id="exp-title"></span></div>
+        <div style="font-size:10.5px;color:var(--gray-400);margin-top:2px" id="exp-desc"></div>
+      </div>
+      <button onclick="closeExport()" style="font-size:14px;color:var(--gray-400);padding:2px 5px;border-radius:5px;border:none;background:transparent;cursor:pointer">✕</button>
+    </div>
+    <div style="padding:13px 18px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-size:11.5px;color:var(--gray-600);font-weight:500">Tahun Ajaran:</span>
+        <select class="sel sm"><option>2025/2026</option><option>2024/2025</option><option>2023/2024</option></select>
+        <select class="sel sm"><option>Genap</option><option>Ganjil</option></select>
+      </div>
+      <div class="export-format-row" onclick="doExport('excel')">
+        <div class="export-icon" style="background:#E8F5E9">📊</div>
+        <div><div style="font-size:12px;font-weight:600;color:var(--gray-900)">Microsoft Excel (.xlsx)</div><div style="font-size:10.5px;color:var(--gray-400);margin-top:1px">Tabel + grafik terintegrasi</div></div>
+      </div>
+      <div class="export-format-row" onclick="doExport('pdf')">
+        <div class="export-icon" style="background:#FCE4EC">📄</div>
+        <div><div style="font-size:12px;font-weight:600;color:var(--gray-900)">PDF Document (.pdf)</div><div style="font-size:10.5px;color:var(--gray-400);margin-top:1px">Format resmi, siap cetak</div></div>
+      </div>
+      <div class="export-format-row" onclick="doExport('csv')">
+        <div class="export-icon" style="background:var(--info-bg)">📋</div>
+        <div><div style="font-size:12px;font-weight:600;color:var(--gray-900)">CSV (.csv)</div><div style="font-size:10.5px;color:var(--gray-400);margin-top:1px">Untuk analisis lanjutan</div></div>
+      </div>
+      <div style="background:var(--myunila-50);border:1px solid var(--myunila-100);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--myunila-700)">
+        📌 Ekspor sesuai filter aktif. Grafik disertakan pada Excel &amp; PDF.
+      </div>
+    </div>
+    <div style="padding:11px 20px 16px;display:flex;gap:6px;justify-content:flex-end;border-top:1px solid var(--gray-100)">
+      <button class="btn-close" onclick="closeExport()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOSEN MODAL -->
+<div class="modal-overlay" id="dosen-modal" onclick="if(event.target===this)closeModal('dosen-modal')">
+  <div class="modal-box" id="dosen-modal-content" style="max-width:560px"></div>
+</div>
+
+<!-- MHS MODAL -->
+<div class="modal-overlay" id="mhs-modal" onclick="if(event.target===this)closeModal('mhs-modal')">
+  <div class="modal-box" id="mhs-modal-content" style="max-width:540px"></div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+// ════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════
+const DOSEN = [
+  {id:"001",nm:"Dr. Ahmad Fauzi, M.Si.",ini:"AF",nip:"197204152001121001",fak:"FMIPA",prodi:"Matematika",pend:"S3",inst:"ITB Bandung",jabfung:"Lektor Kepala",gol:"IV/b",masa:"18 tahun",status:"Normal",sks:"9",pub:"3",email:"ahmad.fauzi@unila.ac.id",telp:"081234567890",bidang:"Analisis Real & Kalkulus",bimb:17,rw:[{c:"g",t:"Kenaikan Jabfung ke Lektor Kepala",m:"2018"},{c:"",t:"Lulus S3 — ITB",m:"2005"}],pubHistory:[{tahun:2023,judul:"Real Analysis on Metric Spaces",indeks:"Scopus Q2"},{tahun:2021,judul:"Calculus Methods in Applied Math",indeks:"Sinta 2"}],pubLast:"Nov 2023",pubDeadline:"Nov 2026"},
+  {id:"002",nm:"Siti Rahayu, S.Pd.",ini:"SR",nip:"199001202021122002",fak:"FKIP",prodi:"Pendidikan Biologi",pend:"S1",inst:"UNILA",jabfung:"Belum Ada",gol:"III/a",masa:"3 tahun",status:"Perhatian",sks:"6",pub:"1",email:"siti.rahayu@unila.ac.id",telp:"082345678901",bidang:"Pendidikan Biologi",bimb:2,rw:[{c:"r",t:"Belum ada jabatan fungsional",m:"3 tahun bertugas"},{c:"w",t:"Pendidikan masih S1",m:"Perlu segera S2"}],pubHistory:[{tahun:2022,judul:"Penerapan Model Pembelajaran Berbasis Inkuiri",indeks:"Sinta 4"}],pubLast:"Sep 2022",pubDeadline:"Sep 2025"},
+  {id:"003",nm:"Budi Santoso, M.Eng.",ini:"BS",nip:"198503152010121003",fak:"Teknik",prodi:"Teknik Mesin",pend:"S2",inst:"UGM",jabfung:"Asisten Ahli",gol:"III/b",masa:"5 tahun",status:"Normal",sks:"6",pub:"6",email:"budi.santoso@unila.ac.id",telp:"083456789012",bidang:"Termodinamika",bimb:8,rw:[{c:"g",t:"Diangkat Asisten Ahli",m:"2021"}],pubHistory:[{tahun:2024,judul:"Heat Transfer Optimization in Compact Heat Exchangers",indeks:"Scopus Q2"},{tahun:2023,judul:"Thermal Efficiency Analysis of Rankine Cycle Modifications",indeks:"Sinta 2"}],pubLast:"Mar 2024",pubDeadline:"Mar 2027"},
+  {id:"004",nm:"Dewi Kurniawati, M.Sc.",ini:"DK",nip:"199205102019122004",fak:"Ekonomi & Bisnis",prodi:"Manajemen",pend:"S2",inst:"UI Jakarta",jabfung:"Belum Ada",gol:"III/a",masa:"2.5 tahun",status:"Peringatan",sks:"8",pub:"1",email:"dewi.k@unila.ac.id",telp:"084567890123",bidang:"Manajemen Keuangan",bimb:6,rw:[{c:"w",t:"Jabfung mendekati batas 2 tahun",m:"Sisa ±6 bulan"}],pubHistory:[{tahun:2023,judul:"Analisis Pengaruh Struktur Modal",indeks:"Sinta 3"}],pubLast:"Apr 2023",pubDeadline:"Apr 2026"},
+  {id:"005",nm:"Prof. Hendra Wijaya, Ph.D.",ini:"HW",nip:"196801101992031005",fak:"Hukum",prodi:"Ilmu Hukum",pend:"S3",inst:"Leiden University",jabfung:"Profesor",gol:"IV/e",masa:"24 tahun",status:"Normal",sks:"12",pub:"5",email:"hendra.w@unila.ac.id",telp:"085678901234",bidang:"Hukum Tata Negara",bimb:11,rw:[{c:"g",t:"Dikukuhkan sebagai Profesor",m:"2015"},{c:"g",t:"Lulus Ph.D. — Leiden",m:"2000"}],pubHistory:[{tahun:2024,judul:"Constitutional Law in Southeast Asia",indeks:"Scopus Q1"},{tahun:2022,judul:"Judicial Review Mechanisms",indeks:"Scopus Q2"}],pubLast:"Feb 2024",pubDeadline:"Feb 2027"},
+  {id:"006",nm:"Rina Susanti, M.Hum.",ini:"RS",nip:"198712052015042006",fak:"FISIP",prodi:"Ilmu Komunikasi",pend:"S2",inst:"UNPAD",jabfung:"Asisten Ahli",gol:"III/b",masa:"8 tahun",status:"Normal",sks:"7",pub:"2",email:"rina.s@unila.ac.id",telp:"086789012345",bidang:"Komunikasi Massa",bimb:9,rw:[{c:"g",t:"Lulus S2 UNPAD",m:"2014"}],pubHistory:[{tahun:2023,judul:"Media Sosial dan Konstruksi Realitas",indeks:"Sinta 3"}],pubLast:"Jun 2023",pubDeadline:"Jun 2026"},
+  {id:"007",nm:"Nining Hartati, M.Pd.",ini:"NH",nip:"197808202006042007",fak:"FKIP",prodi:"Pend. Matematika",pend:"S2",inst:"UPI Bandung",jabfung:"Lektor",gol:"III/c",masa:"7 tahun",status:"Perlu S3",sks:"8",pub:"3",email:"nining.h@unila.ac.id",telp:"087890123456",bidang:"Pendidikan Matematika",bimb:4,rw:[{c:"w",t:"Masa kerja 7 tahun, belum S3",m:"Perlu segera studi lanjut"}],pubHistory:[{tahun:2022,judul:"Pembelajaran Matematika Berbasis Proyek",indeks:"Sinta 3"}],pubLast:"Mar 2022",pubDeadline:"Mar 2025"},
+  {id:"008",nm:"Agus Prasetyo, M.T.",ini:"AP",nip:"198005102006041008",fak:"Teknik",prodi:"Teknik Sipil",pend:"S2",inst:"ITB Bandung",jabfung:"Lektor",gol:"III/c",masa:"12 tahun",status:"Pantau S3",sks:"10",pub:"4",email:"agus.p@unila.ac.id",telp:"088901234567",bidang:"Teknik Struktur",bimb:19,rw:[{c:"w",t:"12 tahun mengajar belum S3",m:"Perlu dorongan studi lanjut"}],pubHistory:[{tahun:2023,judul:"Analisis Struktur Beton Bertulang",indeks:"Sinta 2"},{tahun:2021,judul:"Metode Elemen Hingga pada Struktur",indeks:"Sinta 3"}],pubLast:"Feb 2023",pubDeadline:"Feb 2026"},
+  {id:"009",nm:"Dr. Iwan Saputra, M.Sc.",ini:"IS",nip:"197503201999031009",fak:"Teknik",prodi:"Teknik Informatika",pend:"S3",inst:"NUS Singapore",jabfung:"Lektor Kepala",gol:"IV/a",masa:"20 tahun",status:"Normal",sks:"9",pub:"8",email:"iwan.s@unila.ac.id",telp:"089012345678",bidang:"Machine Learning",bimb:16,rw:[{c:"g",t:"Lulus S3 NUS Singapore",m:"2003"},{c:"g",t:"Lektor Kepala",m:"2012"}],pubHistory:[{tahun:2024,judul:"Deep Learning for Image Classification",indeks:"Scopus Q1"},{tahun:2023,judul:"Natural Language Processing Applications",indeks:"Scopus Q2"}],pubLast:"Apr 2024",pubDeadline:"Apr 2027"},
+];
+
+const MHS = [
+  {npm:"2020033044",nm:"Anisa Putri",ini:"AP",fak:"Ekonomi & Bisnis",prodi:"Manajemen",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2020",sem:8,ipk:1.85,sks:116,status:"SP2",email:"anisa.p@student.unila.ac.id",pa:"Dewi Kurniawati",ta:"",n1:"C",n2:"D",n3:"C+",rw:[{c:"r",t:"SP2 Diberikan",m:"Sem 8"}]},
+  {npm:"2020044004",nm:"Dian Permata",ini:"DP",fak:"Teknik",prodi:"Teknik Sipil",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2020",sem:8,ipk:1.92,sks:120,status:"SP2",email:"dian.p@student.unila.ac.id",pa:"Agus Prasetyo",ta:"",n1:"C+",n2:"C",n3:"C",rw:[{c:"r",t:"SP2 Diberikan",m:"Sem 8"}]},
+  {npm:"2021044001",nm:"Bagas Surya",ini:"BS",fak:"Teknik",prodi:"Teknik Sipil",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2021",sem:5,ipk:1.78,sks:70,status:"SP1",email:"bagas.s@student.unila.ac.id",pa:"Agus Prasetyo",ta:"",n1:"C",n2:"D",n3:"C",rw:[{c:"w",t:"SP1 Diberikan",m:"Sem 5"}]},
+  {npm:"2021012001",nm:"Rizky Pratama",ini:"RP",fak:"FMIPA",prodi:"Matematika",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2021",sem:6,ipk:3.45,sks:90,status:"Normal",email:"rizky.p@student.unila.ac.id",pa:"Dr. Ahmad Fauzi",ta:"",n1:"A",n2:"A-",n3:"B+",rw:[{c:"g",t:"Berprestasi",m:"2023"}]},
+  {npm:"2020022019",nm:"Maya Sari",ini:"MS",fak:"FISIP",prodi:"Ilmu Komunikasi",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2020",sem:8,ipk:3.72,sks:130,status:"Normal",email:"maya.s@student.unila.ac.id",pa:"Rina Susanti",ta:"",n1:"A",n2:"A-",n3:"A",rw:[{c:"g",t:"Lulusan terbaik kandidat",m:"2024"}]},
+  {npm:"2022012003",nm:"Anisa Rahma",ini:"AR",fak:"FMIPA",prodi:"Matematika",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2022",sem:3,ipk:3.88,sks:48,status:"Normal",email:"anisa.r@student.unila.ac.id",pa:"Dr. Ahmad Fauzi",ta:"",n1:"A",n2:"A",n3:"A-",rw:[{c:"g",t:"Beasiswa prestasi",m:"2023"}]},
+  {npm:"2021022002",nm:"Naufal Hakim",ini:"NH",fak:"FISIP",prodi:"Sosiologi",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2021",sem:5,ipk:1.95,sks:72,status:"SP1",email:"naufal.h@student.unila.ac.id",pa:"Rina Susanti",ta:"",n1:"C",n2:"C+",n3:"C",rw:[{c:"r",t:"SP1 Diberikan",m:"Sem 5"}]},
+  {npm:"2020033091",nm:"Vino Aldiano",ini:"VA",fak:"Teknik",prodi:"Teknik Mesin",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2020",sem:8,ipk:1.88,sks:118,status:"SP2",email:"vino.a@student.unila.ac.id",pa:"Budi Santoso",ta:"",n1:"C",n2:"D",n3:"C+",rw:[{c:"r",t:"SP2 Diberikan",m:"Sem 8"}]},
+  {npm:"2022033002",nm:"Umar Bakri",ini:"UB",fak:"Teknik",prodi:"Teknik Informatika",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2022",sem:3,ipk:3.21,sks:46,status:"Normal",email:"umar.b@student.unila.ac.id",pa:"Dr. Iwan Saputra",ta:"",n1:"B+",n2:"A-",n3:"B+",rw:[]},
+  {npm:"2021022007",nm:"Salma Nabila",ini:"SN",fak:"FISIP",prodi:"Sosiologi",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2021",sem:4,ipk:3.56,sks:64,status:"Normal",email:"salma.n@student.unila.ac.id",pa:"Rina Susanti",ta:"",n1:"A-",n2:"B+",n3:"A",rw:[]},
+  {npm:"2021033091",nm:"Taufik Hidayatulloh",ini:"TH",fak:"Teknik",prodi:"Teknik Mesin",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2021",sem:5,ipk:1.90,sks:68,status:"SP1",email:"taufik.h@student.unila.ac.id",pa:"Budi Santoso",ta:"",n1:"C+",n2:"C",n3:"D",rw:[{c:"w",t:"SP1 Diberikan",m:"Sem 5"}]},
+  {npm:"2020055012",nm:"Lestari Dewi",ini:"LD",fak:"Hukum",prodi:"Ilmu Hukum",jenjang:"S1",jalurMasuk:"PDB Murni",ang:"2020",sem:8,ipk:3.44,sks:130,status:"Normal",email:"lestari.d@student.unila.ac.id",pa:"Prof. Hendra Wijaya",ta:"",n1:"A-",n2:"B+",n3:"A-",rw:[]},
+];
+
+const INITIAL_NOTIFS = [
+  {id:1,ic:"🚨",t:"d",title:"SP2: 2 Mahasiswa Risiko DO",body:"Anisa Putri & Yusuf Ramadhan (Sem 8) IPK < 2.0.",time:"5 menit lalu",unread:true,cat:"all"},
+  {id:2,ic:"⚠️",t:"w",title:"Alert Jabfung: Agus Prasetyo",body:"Batas 2 tahun jabfung tersisa ±2 bulan.",time:"30 menit lalu",unread:true,cat:"alert"},
+  {id:3,ic:"🎓",t:"d",title:"EWS Publikasi Profesor: 5 Kritis",body:"Prof. Sari Kusuma & Prof. Diana Lestari melewati batas 3 tahun.",time:"1 jam lalu",unread:true,cat:"alert"},
+  {id:4,ic:"👤",t:"w",title:"47 Anomali Status Mahasiswa",body:"Mahasiswa tercatat aktif namun tidak membayar UKT 3+ semester.",time:"2 jam lalu",unread:true,cat:"alert"},
+  {id:5,ic:"✅",t:"g",title:"KTW Naik ke 78%",body:"Mendekati target nasional 80%. Kenaikan +2% dari tahun lalu.",time:"Kemarin",unread:true,cat:"all"},
+  {id:6,ic:"🔄",t:"b",title:"Sinkronisasi Selesai",body:"SIAKAD, Sister, PDDIKTI diperbarui sukses.",time:"Kemarin",unread:false,cat:"alert"},
+];
+
+const MENU_TITLES = {
+  "sec-dashboard":"Dashboard","sec-dosen":"Data Dosen","sec-analisis":"Analisis Kepegawaian",
+  "sec-aktivitas":"Aktivitas Dosen","sec-beban":"Beban Bimbingan","sec-publikasi":"EWS Publikasi",
+  "sec-mahasiswa":"Data Mahasiswa","sec-anomali":"Anomali Status UKT","sec-ews":"Early Warning DO","sec-kelulusan":"Kelulusan Tepat Waktu"
+};
+
+let notifs = JSON.parse(JSON.stringify(INITIAL_NOTIFS));
+let activeSection = "sec-dashboard";
+let notifOpen = false;
+
+// ════════════════════════════════════════
+// NAVIGATION — SCROLL MODE
+// ════════════════════════════════════════
+function navigate(secId, btnEl) {
+  const sec = document.getElementById(secId);
+  if (sec) {
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // Update active nav
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  const btn = btnEl || document.querySelector(`.nav-item[data-sec="${secId}"]`);
+  if (btn) btn.classList.add('active');
+
+  activeSection = secId;
+  document.getElementById('breadcrumb-text').textContent = MENU_TITLES[secId] || secId;
+}
+
+// ════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════
+let toastId = 0;
+function showToast(msg, type = 'info') {
+  const id = ++toastId;
+  const el = document.createElement('div');
+  el.id = `toast-${id}`;
+  el.className = `toast toast-${type}`;
+  const icons = { success: '✅', error: '❌', warn: '⚠️', info: 'ℹ️' };
+  el.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible')));
+  setTimeout(() => {
+    el.classList.remove('visible');
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+
+// ════════════════════════════════════════
+// NOTIFICATIONS
+// ════════════════════════════════════════
+const NOTIF_BG = { d: 'bg-red-100', w: 'bg-amber-100', b: 'bg-blue-100', g: 'bg-green-100' };
+const NOTIF_COL = { d: '#FEE2E2', w: '#FEF3C7', b: '#DBEAFE', g: '#D1FAE5' };
+
+function renderNotifPanel() {
+  const unread = notifs.filter(n => n.unread).length;
+  const badge = document.getElementById('notif-badge');
+  const countBadge = document.getElementById('notif-count-badge');
+  if (unread > 0) {
+    badge.style.display = 'flex';
+    badge.textContent = unread;
+    countBadge.textContent = `${unread} Baru`;
+    countBadge.style.background = '#DC2626';
+    countBadge.style.color = '#fff';
+  } else {
+    badge.style.display = 'none';
+    countBadge.textContent = '0 Baru';
+    countBadge.style.background = 'var(--gray-100)';
+    countBadge.style.color = 'var(--gray-500)';
+  }
+  const list = document.getElementById('notif-list');
+  list.innerHTML = notifs.slice(0,5).map(n => `
+    <div onclick="readNotif(${n.id})" style="display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid var(--gray-50);cursor:pointer;transition:background .1s;position:relative${n.unread ? ';padding-left:17px' : ''}" onmouseover="this.style.background='var(--gray-50)'" onmouseout="this.style.background=''">
+      ${n.unread ? '<div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:#0B5EA8;border-radius:0 2px 2px 0"></div>' : ''}
+      <div style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:15px;background:${NOTIF_COL[n.t]}">${n.ic}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:11.5px;font-weight:600;color:var(--gray-900);line-height:1.3">${n.title}</div>
+        <div style="font-size:10px;color:var(--gray-500);margin-top:2px;line-height:1.4">${n.body}</div>
+        <div style="font-size:9px;color:var(--gray-400);margin-top:3px">🕐 ${n.time}</div>
+      </div>
+      ${n.unread ? '<div style="width:6px;height:6px;border-radius:50%;background:#0B5EA8;flex-shrink:0;margin-top:5px"></div>' : ''}
+    </div>
+  `).join('');
+}
+
+function toggleNotif() {
+  notifOpen = !notifOpen;
+  const panel = document.getElementById('notif-panel');
+  if (notifOpen) { panel.classList.add('open'); renderNotifPanel(); }
+  else panel.classList.remove('open');
+}
+
+function readNotif(id) {
+  notifs = notifs.map(n => n.id === id ? {...n, unread: false} : n);
+  renderNotifPanel();
+}
+
+// ════════════════════════════════════════
+// PROFILE DROPDOWN
+// ════════════════════════════════════════
+function toggleProfileDD() {
+  const dd = document.getElementById('profile-dd');
+  dd.classList.toggle('open');
+}
+
+// ════════════════════════════════════════
+// EXPORT MODAL
+// ════════════════════════════════════════
+let currentExportTitle = '';
+function openExport(title, desc) {
+  currentExportTitle = title;
+  document.getElementById('exp-title').textContent = title;
+  document.getElementById('exp-desc').textContent = desc;
+  document.getElementById('export-modal').classList.add('open');
+}
+function closeExport() { document.getElementById('export-modal').classList.remove('open'); }
+function doExport(fmt) {
+  const labels = { excel: 'Excel (.xlsx)', pdf: 'PDF (.pdf)', csv: 'CSV (.csv)' };
+  closeExport();
+  setTimeout(() => {
+    showToast(`Mempersiapkan "${currentExportTitle}" → ${labels[fmt]}...`, 'info');
+    setTimeout(() => showToast('File berhasil diunduh!', 'success'), 1800);
+  }, 200);
+}
+
+// ════════════════════════════════════════
+// MODAL HELPERS
+// ════════════════════════════════════════
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ════════════════════════════════════════
+// DOSEN TABLE
+// ════════════════════════════════════════
+function pendChip(pend) {
+  const cls = pend==='S3' ? 'chip-green' : pend==='S2' ? 'chip-indigo' : 'chip-red';
+  return `<span class="chip ${cls}">${pend}</span>`;
+}
+function statusChip(s) {
+  const m = { Normal:'chip-green', Perhatian:'chip-red', Peringatan:'chip-amber', 'Perlu S3':'chip-amber', 'Pantau S3':'chip-blue', SP1:'chip-red', SP2:'chip-red' };
+  return `<span class="chip ${m[s]||'chip-gray'}">${s}</span>`;
+}
+
+function renderDosenTable(rows) {
+  const tbody = document.getElementById('dosen-tbody');
+  tbody.innerHTML = rows.map((d,i) => `
+    <tr onclick="openDosenModal(${DOSEN.indexOf(d)})">
+      <td style="font-size:11px;color:var(--gray-400)">${d.id}</td>
+      <td><b style="font-size:12.5px;color:var(--gray-900)">${d.nm}</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${d.fak}</td>
+      <td>${pendChip(d.pend)}</td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${d.jabfung}</td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${d.masa}</td>
+      <td>${statusChip(d.status)}</td>
+    </tr>
+  `).join('');
+  document.getElementById('dosen-info').textContent = `1–${rows.length} dari 348 data`;
+}
+
+function filterDosen() {
+  const q = document.getElementById('dosen-search').value.toLowerCase();
+  const fak = document.getElementById('dosen-fak').value;
+  const pend = document.getElementById('dosen-pend').value;
+  const rows = DOSEN.filter(d => {
+    const mQ = !q || d.nm.toLowerCase().includes(q) || d.nip.includes(q);
+    const mF = fak === 'Semua Fakultas' || d.fak === fak;
+    const mP = pend === 'Semua Pendidikan' || d.pend === pend;
+    return mQ && mF && mP;
+  });
+  renderDosenTable(rows);
+}
+
+function openDosenModal(idx) {
+  const d = DOSEN[idx];
+  if (!d) return;
+  const modal = document.getElementById('dosen-modal');
+  const content = document.getElementById('dosen-modal-content');
+  const pN = parseInt(d.pub) || 0;
+  const sN = parseInt(d.sks) || 0;
+  content.innerHTML = `
+    <div class="modal-header">
+      <div class="modal-avatar">${d.ini}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:15px;font-weight:700;color:var(--gray-900);line-height:1.3">${d.nm}</div>
+        <div style="font-size:10.5px;color:var(--gray-400);margin-top:3px">NIP: ${d.nip} · Fakultas ${d.fak}</div>
+        <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap">${pendChip(d.pend)}<span class="chip chip-gray">${d.jabfung}</span>${statusChip(d.status)}</div>
+      </div>
+      <button onclick="closeModal('dosen-modal')" style="font-size:14px;color:var(--gray-400);width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:none;background:transparent;cursor:pointer;flex-shrink:0;transition:all .15s" onmouseover="this.style.background='var(--gray-100)'" onmouseout="this.style.background='transparent'">✕</button>
+    </div>
+    <div style="padding:16px 22px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px">
+        <div class="stat-box" style="background:var(--myunila-50)"><div class="stat-box-val" style="color:var(--myunila)">${sN}</div><div class="stat-box-lbl">SKS Mengajar</div></div>
+        <div class="stat-box" style="background:var(--success-bg)"><div class="stat-box-val" style="color:var(--success)">${pN}</div><div class="stat-box-lbl">Publikasi</div></div>
+        <div class="stat-box" style="background:var(--warning-bg)"><div class="stat-box-val" style="color:var(--warning)">${d.bimb}</div><div class="stat-box-lbl">Bimbingan</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Informasi Akademik</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            ${infoRow('Program Studi', d.prodi)}${infoRow('Pendidikan', d.pend)}
+            ${infoRow('Institusi', d.inst, true)}${infoRow('Jabfung', d.jabfung, true)}
+            ${infoRow('Golongan', d.gol)}${infoRow('Masa Kerja', d.masa)}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Kontak</div>
+          ${infoRow('Email', d.email, true)}${infoRow('Telepon', d.telp)}
+          ${infoRow('Bidang Keahlian', d.bidang, true)}
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Beban Kerja</div>
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--gray-700);margin-bottom:5px;font-weight:500"><span>Beban SKS</span><span style="color:var(--gray-500);font-weight:400">${sN}/12</span></div>
+          <div class="prog-bar-track"><div class="prog-bar-fill" style="width:${Math.min(sN/12*100,100)}%"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--gray-700);margin-bottom:5px;font-weight:500"><span>Beban Bimbingan</span><span style="color:var(--gray-500);font-weight:400">${d.bimb}/15</span></div>
+          <div class="prog-bar-track"><div class="prog-bar-fill" style="width:${Math.min(d.bimb/15*100,100)}%;background:${d.bimb>15?'#DC2626':d.bimb<3?'#D97706':'var(--myunila)'}"></div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Riwayat Karir</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          ${(d.rw||[]).map(r => {
+            const col = r.c==='g'?'#059669':r.c==='w'?'#D97706':r.c==='r'?'#DC2626':'var(--myunila)';
+            return `<div class="timeline-item"><div class="timeline-dot" style="background:${col};box-shadow:0 0 0 2.5px ${col}44"></div><div><div style="font-size:12.5px;font-weight:600;color:var(--gray-900);line-height:1.3">${r.t}</div>${r.m?`<div style="font-size:10.5px;color:var(--gray-400);margin-top:2px">${r.m}</div>`:''}</div></div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Riwayat Publikasi (${d.pubHistory?.length||0})</div>
+        ${(d.pubHistory||[]).slice(0,3).map(p => `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px">
+            <div><div style="font-size:11.5px;color:var(--gray-900);line-height:1.4">${p.judul}</div><div style="font-size:10px;color:var(--gray-400);margin-top:2px">${p.tahun}</div></div>
+            <span class="chip chip-indigo" style="flex-shrink:0;font-size:10px">${p.indeks}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-close" onclick="closeModal('dosen-modal')">Tutup</button>
+      <button class="btn-primary" onclick="window.print()">Cetak Profil</button>
+    </div>
+  `;
+  modal.classList.add('open');
+}
+
+function infoRow(label, value, small = false) {
+  return `<div style="margin-bottom:8px"><div style="font-size:10.5px;color:var(--gray-400);margin-bottom:2px">${label}</div><div style="font-weight:600;color:var(--gray-900);font-size:${small?'11px':'12.5px'}">${value||'—'}</div></div>`;
+}
+
+// ════════════════════════════════════════
+// MAHASISWA TABLE
+// ════════════════════════════════════════
+function ipkColor(v) { return v<2?'var(--danger)':v<3?'var(--warning)':'var(--success)'; }
+
+function renderMhsRow(m) {
+  return `
+    <tr onclick="openMhsModal('${m.npm}')">
+      <td style="font-size:11px;color:var(--gray-400)">${m.npm}</td>
+      <td><b style="font-size:12.5px;color:var(--gray-900)">${m.nm}</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${m.prodi}</td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${m.sem}</td>
+      <td style="font-size:12.5px;font-weight:700;color:${ipkColor(m.ipk)}">${m.ipk.toFixed(2)}</td>
+      <td style="font-size:12.5px;color:var(--gray-600)">${m.sks}</td>
+      <td>${statusChip(m.status)}</td>
+    </tr>
+  `;
+}
+
+function filterMhs() {
+  const q = document.getElementById('mhs-search').value.toLowerCase();
+  const sem = document.getElementById('mhs-sem').value;
+  const st = document.getElementById('mhs-status').value;
+  const semGroup = s => s<=2?'Sem 1–2':s<=4?'Sem 3–4':s<=6?'Sem 5–6':'Sem 7+';
+  const rows = MHS.filter(m => {
+    const mQ = !q || m.nm.toLowerCase().includes(q) || m.npm.includes(q);
+    const mS = sem==='Semua Semester' || semGroup(m.sem)===sem;
+    const mSt = st==='Semua Status' || m.status===st;
+    return mQ && mS && mSt;
+  });
+  document.getElementById('mhs-tbody').innerHTML = rows.map(m => renderMhsRow(m)).join('');
+  document.getElementById('mhs-info').textContent = `1–${rows.length} dari 12.847 data`;
+}
+
+function openMhsModal(npm) {
+  const m = MHS.find(x => x.npm === npm);
+  if (!m) return;
+  const modal = document.getElementById('mhs-modal');
+  const content = document.getElementById('mhs-modal-content');
+  content.innerHTML = `
+    <div class="modal-header">
+      <div class="modal-avatar" style="background:linear-gradient(135deg,#059669,#047857)">${m.ini}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:15px;font-weight:700;color:var(--gray-900)">${m.nm}</div>
+        <div style="font-size:10.5px;color:var(--gray-400);margin-top:3px">NPM: ${m.npm} · ${m.fak}</div>
+        <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap"><span class="chip chip-blue">${m.jenjang}</span><span class="chip chip-indigo">${m.prodi}</span>${statusChip(m.status)}</div>
+      </div>
+      <button onclick="closeModal('mhs-modal')" style="font-size:14px;color:var(--gray-400);width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:none;background:transparent;cursor:pointer;flex-shrink:0">✕</button>
+    </div>
+    <div style="padding:16px 22px">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px">
+        <div class="stat-box" style="background:var(--myunila-50)"><div class="stat-box-val" style="color:var(--myunila)">${m.sem}</div><div class="stat-box-lbl">Semester</div></div>
+        <div class="stat-box" style="background:${m.ipk<2?'var(--danger-bg)':m.ipk<3?'var(--warning-bg)':'var(--success-bg)'}"><div class="stat-box-val" style="color:${ipkColor(m.ipk)}">${m.ipk.toFixed(2)}</div><div class="stat-box-lbl">IPK</div></div>
+        <div class="stat-box" style="background:var(--gray-50)"><div class="stat-box-val" style="color:var(--gray-700)">${m.sks}</div><div class="stat-box-lbl">SKS Lulus</div></div>
+        <div class="stat-box" style="background:var(--gray-50)"><div class="stat-box-val" style="color:var(--gray-700)">${m.ang}</div><div class="stat-box-lbl">Angkatan</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:14px">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Data Akademik</div>
+          ${infoRow('Jalur Masuk', m.jalurMasuk)}${infoRow('Dosen PA', m.pa)}${infoRow('Dosen TA', m.ta||'—')}
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Nilai Matakuliah</div>
+          ${infoRow('Matakuliah 1', m.n1)}${infoRow('Matakuliah 2', m.n2)}${infoRow('Matakuliah 3', m.n3)}
+        </div>
+      </div>
+      ${m.rw && m.rw.length ? `
+        <div>
+          <div style="font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--gray-100)">Riwayat</div>
+          ${m.rw.map(r => {
+            const col = r.c==='g'?'#059669':r.c==='w'?'#D97706':r.c==='r'?'#DC2626':'var(--myunila)';
+            return `<div class="timeline-item" style="margin-bottom:8px"><div class="timeline-dot" style="background:${col};box-shadow:0 0 0 2.5px ${col}44"></div><div><div style="font-size:12.5px;font-weight:600;color:var(--gray-900)">${r.t}</div>${r.m?`<div style="font-size:10.5px;color:var(--gray-400);margin-top:2px">${r.m}</div>`:''}</div></div>`;
+          }).join('')}
+        </div>
+      ` : ''}
+    </div>
+    <div class="modal-footer">
+      <button class="btn-close" onclick="closeModal('mhs-modal')">Tutup</button>
+      <button class="btn-primary" onclick="window.print()">Cetak Profil</button>
+    </div>
+  `;
+  modal.classList.add('open');
+}
+
+// ════════════════════════════════════════
+// EWS DO TABLES
+// ════════════════════════════════════════
+function renderEwsTbody(tbodyId, rows) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  tbody.innerHTML = rows.map(m => `
+    <tr onclick="openMhsModal('${m.npm}')">
+      <td style="font-size:11px;color:var(--gray-400)">${m.npm}</td>
+      <td><b style="color:var(--gray-900)">${m.nm}</b> <span style="font-size:9.5px;color:var(--gray-400)">👆 Profil</span></td>
+      <td style="color:var(--gray-600)">${m.prodi}</td>
+      <td style="color:var(--gray-600)">${m.sem}</td>
+      <td style="font-weight:700;color:var(--danger)">${m.ipk.toFixed(2)}</td>
+      <td style="color:var(--gray-600)">${m.sks}</td>
+      <td style="color:var(--gray-600)">${m.pa}</td>
+      <td>${statusChip(m.status)}</td>
+    </tr>
+  `).join('');
+}
+
+function switchTab(tab) {
+  const sp1 = document.getElementById('sp1-panel');
+  const sp2 = document.getElementById('sp2-panel');
+  const t1 = document.getElementById('tab-sp1');
+  const t2 = document.getElementById('tab-sp2');
+  if (tab === 'sp1') {
+    sp1.style.display = ''; sp2.style.display = 'none';
+    t1.classList.add('active'); t2.classList.remove('active');
+  } else {
+    sp1.style.display = 'none'; sp2.style.display = '';
+    t2.classList.add('active'); t1.classList.remove('active');
+  }
+}
+
+// ════════════════════════════════════════
+// CHARTS
+// ════════════════════════════════════════
+const F = { family: "'Poppins',sans-serif", size: 11 };
+const G = 'rgba(0,0,0,.05)';
+const PRI = '#1a56db';
+let chartsInit = {};
+
+function destroyChart(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const ex = Chart.getChart(el);
+  if (ex) ex.destroy();
+}
+
+function initDashboardCharts() {
+  if (chartsInit.dashboard) return;
+  chartsInit.dashboard = true;
+  Chart.defaults.font.family = "'Poppins',sans-serif";
+
+  destroyChart('cDosen');
+  new Chart(document.getElementById('cDosen'), {
+    type: 'doughnut',
+    data: { labels:['S3 (160)','S2 (174)','S1 (14)','Profesi (18)','Spesialis (12)'], datasets:[{data:[160,174,14,18,12],backgroundColor:['#059669',PRI,'#DC2626','#7C3AED','#0891B2'],borderWidth:0,hoverOffset:5}] },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{legend:{position:'right',labels:{font:F,padding:12,usePointStyle:true,pointStyle:'circle'}}} }
+  });
+  destroyChart('cDO');
+  new Chart(document.getElementById('cDO'), {
+    type: 'bar',
+    data: { labels:['Sem 5','Sem 6','Sem 7','Sem 8','Sem 9+'], datasets:[{label:'SP1',data:[7,3,2,0,0],backgroundColor:'rgba(217,119,6,.75)',borderRadius:4},{label:'SP2',data:[0,0,0,5,2],backgroundColor:'rgba(220,38,38,.75)',borderRadius:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{x:{grid:{display:false},ticks:{font:F}},y:{grid:{color:G},ticks:{font:F},beginAtZero:true}} }
+  });
+  setTimeout(() => {
+    destroyChart('cKTW');
+    const el = document.getElementById('cKTW');
+    if (!el) return;
+    new Chart(el, {
+      type: 'line',
+      data: { labels:['2021','2022','2023','2024','2025'], datasets:[{label:'% Tepat Waktu',data:[73,75,76,78,80],borderColor:PRI,backgroundColor:'rgba(11,94,168,.07)',fill:true,tension:.4,pointBackgroundColor:PRI,pointRadius:4,pointHoverRadius:6}] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{x:{grid:{display:false},ticks:{font:F}},y:{grid:{color:G},ticks:{font:F,callback:v=>v+'%'},min:60,max:90}} }
+    });
+  }, 150);
+}
+
+function initAktivitasCharts() {
+  if (chartsInit.aktivitas) return;
+  chartsInit.aktivitas = true;
+  destroyChart('cSKS');
+  new Chart(document.getElementById('cSKS'), {
+    type: 'bar',
+    data: { labels:['Teknik','FMIPA','FKIP','Ekonomi & Bisnis','Hukum','FISIP'], datasets:[{label:'Rata-rata SKS',data:[11.2,9.7,8.4,8.3,8.0,7.0],backgroundColor:['rgba(11,94,168,.85)','rgba(124,58,237,.85)','rgba(220,38,38,.75)','rgba(217,119,6,.85)','rgba(5,150,105,.85)','rgba(8,145,178,.85)'],borderRadius:5,barPercentage:.62,categoryPercentage:.85}] },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{color:G},ticks:{font:F,callback:v=>v+' SKS'},beginAtZero:false,min:4,max:14},y:{grid:{display:false},ticks:{font:{...F,size:12}}}} }
+  });
+  destroyChart('cPub');
+  new Chart(document.getElementById('cPub'), {
+    type: 'line',
+    data: { labels:['2021','2022','2023','2024','2025'], datasets:[{label:'Nasional',data:[148,162,178,190,205],borderColor:PRI,tension:.4,fill:false,pointRadius:4},{label:'Internasional',data:[61,70,84,96,110],borderColor:'#D97706',tension:.4,fill:false,pointRadius:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{x:{grid:{display:false},ticks:{font:F}},y:{grid:{color:G},ticks:{font:F},beginAtZero:true}} }
+  });
+}
+
+function initBimbinganCharts() {
+  if (chartsInit.bimbingan) return;
+  chartsInit.bimbingan = true;
+  destroyChart('cBimbPie');
+  new Chart(document.getElementById('cBimbPie'), {
+    type: 'doughnut',
+    data: { labels:['Tinggi >15 (12)','Ideal 5–12 (318)','Rendah <3 (18)'], datasets:[{data:[12,318,18],backgroundColor:['#DC2626','#059669','#D97706'],borderWidth:0,hoverOffset:5}] },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'65%', plugins:{legend:{position:'right',labels:{font:{...F,size:10},padding:9,usePointStyle:true,pointStyle:'circle'}}} }
+  });
+  destroyChart('cBimbKTW');
+  new Chart(document.getElementById('cBimbKTW'), {
+    type: 'bar',
+    data: { labels:['Beban Tinggi','Beban Ideal','Beban Rendah'], datasets:[{label:'Rata-rata KTW Bimbingan (%)',data:[62,84,71],backgroundColor:['rgba(220,38,38,.75)','rgba(5,150,105,.75)','rgba(217,119,6,.75)'],borderRadius:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{x:{grid:{display:false},ticks:{font:F}},y:{grid:{color:G},ticks:{font:F,callback:v=>v+'%'},beginAtZero:true,max:100}} }
+  });
+}
+
+function initKelulusanCharts() {
+  if (chartsInit.kelulusan) return;
+  chartsInit.kelulusan = true;
+  destroyChart('cGrad');
+  new Chart(document.getElementById('cGrad'), {
+    type: 'bar',
+    data: { labels:['2021','2022','2023','2024','2025'], datasets:[{label:'Tepat Waktu',data:[1720,1788,1831,1905,1960],backgroundColor:'rgba(5,150,105,.75)',borderRadius:3,stack:'s'},{label:'Terlambat',data:[540,488,517,470,440],backgroundColor:'rgba(220,38,38,.5)',borderRadius:3,stack:'s'}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{x:{grid:{display:false},ticks:{font:F},stacked:true},y:{grid:{color:G},ticks:{font:F},stacked:true,beginAtZero:true}} }
+  });
+  destroyChart('cFak');
+  new Chart(document.getElementById('cFak'), {
+    type: 'radar',
+    data: { labels:['Teknik','Ekonomi','Hukum','FMIPA','FISIP','FKIP','Kedokteran'], datasets:[{label:'% KTW',data:[80,73,85,67,79,75,91],backgroundColor:'rgba(11,94,168,.1)',borderColor:PRI,pointBackgroundColor:PRI,pointRadius:4}] },
+    options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{font:F}}}, scales:{r:{ticks:{font:F,stepSize:20},grid:{color:G},pointLabels:{font:F}}} }
+  });
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function() {
+  // Set time
+  const t = new Date().toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('dash-ts').textContent = `Semester Genap 2025/2026 · Data real-time SIAKAD, Sister, PDDIKTI · Update: ${t} WIB`;
+
+  // Render initial tables
+  renderDosenTable(DOSEN);
+  filterMhs();
+
+  // Render EWS tables
+  const sp1Rows = MHS.filter(m => m.status === 'SP1');
+  const sp2Rows = MHS.filter(m => m.status === 'SP2');
+  renderEwsTbody('ews-sp1-tbody', sp1Rows);
+  renderEwsTbody('ews-sp2-tbody', sp2Rows);
+
+  // Init ALL charts upfront (single-page mode)
+  Chart.defaults.font.family = "'Poppins',sans-serif";
+  setTimeout(() => {
+    initDashboardCharts();
+    initAktivitasCharts();
+    initBimbinganCharts();
+    initKelulusanCharts();
+  }, 120);
+
+  // Welcome toast
+  setTimeout(() => showToast('Dashboard berhasil dimuat — Semester Genap 2025/2026', 'success'), 600);
+
+  // Initial notif badge
+  renderNotifPanel();
+
+  // ── SCROLL SPY ──
+  const sections = Array.from(document.querySelectorAll('.section[id]'));
+  const navItems = document.querySelectorAll('.nav-item[data-sec]');
+  const TOPBAR_H = 72;
+
+  function updateActiveNav() {
+    let current = sections[0].id;
+    for (const sec of sections) {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= TOPBAR_H + 20) current = sec.id;
+    }
+    navItems.forEach(b => {
+      if (b.dataset.sec === current) b.classList.add('active');
+      else b.classList.remove('active');
+    });
+    document.getElementById('breadcrumb-text').textContent = MENU_TITLES[current] || current;
+    activeSection = current;
+
+    // Back to top button
+    const btt = document.getElementById('back-to-top');
+    if (window.scrollY > 400) btt.classList.add('visible');
+    else btt.classList.remove('visible');
+  }
+
+  window.addEventListener('scroll', updateActiveNav, { passive: true });
+  updateActiveNav();
+
+  // Close dropdowns on outside click
+  document.addEventListener('mousedown', function(e) {
+    const dd = document.getElementById('profile-dd');
+    if (!e.target.closest('.dd-profile-ref')) dd.classList.remove('open');
+    const notifPanel = document.getElementById('notif-panel');
+    if (!e.target.closest('#notif-panel') && !e.target.closest('.btn-bell')) {
+      notifPanel.classList.remove('open');
+      notifOpen = false;
+    }
+  });
+});
+</script>
+<!-- BACK TO TOP -->
+<button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Kembali ke atas">
+  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+
+</body>
+</html>
